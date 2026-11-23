@@ -16,8 +16,16 @@
     "oxlint": "catalog:",
     "typescript": "catalog:"
   },
-  "engines": {
-    "node": ">=26"
-  },
-  "packageManager": "pnpm@12.21.0"
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "onFail": "error"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "^26.0.0",
+      "onFail": "error"
+    }
+  }
 }

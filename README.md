@@ -7,7 +7,14 @@ Read [docs/design.md](docs/design.md) for the motivation, the design decisions, 
 
 ## Development
 
-You need Node.js 26 and pnpm.
+You need Node.js 26 and pnpm 12. The root `package.json` declares both versions in `devEngines`.
+With [mise](https://mise.jdx.dev/), install them with this command:
+
+```bash
+mise install
+```
+
+Then install the dependencies and run all checks:
 
 ```bash
 pnpm install

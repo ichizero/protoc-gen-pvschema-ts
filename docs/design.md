@@ -167,11 +167,12 @@ With `unsupported=skip`, the plugin skips the rule and leaves a comment in the g
 ├── examples/                     not created yet
 ├── .oxlintrc.json
 ├── .oxfmtrc.json
+├── mise.toml                     makes mise read the tool versions from package.json
 ├── pnpm-workspace.yaml           the catalog holds dependency versions in one place
 └── tsconfig.base.json
 ```
 
-- **Node.** Development and CI use Node 26, set in `.node-version`. The published plugin declares `engines` as `>=22`, so users of the plugin are not forced onto Node 26.
+- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=22`, so users of the plugin are not forced onto Node 26.
 - **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use `node --test`, with no bundler and no test runner. `tsc` writes the published JavaScript to `dist`.
 - **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
 
