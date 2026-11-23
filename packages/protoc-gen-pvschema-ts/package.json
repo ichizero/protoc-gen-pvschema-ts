@@ -2,7 +2,7 @@
   "name": "protoc-gen-pvschema-ts",
   "version": "0.0.0",
   "description": "protoc plugin that generates Valibot and Zod schemas from protovalidate rules",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ichizero/protoc-gen-pvschema-ts.git",

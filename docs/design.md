@@ -1,108 +1,93 @@
-# 設計
+# Design
 
-`protoc-gen-pvschema-ts` は、`.proto` に書いた [protovalidate](https://protovalidate.com/) の rule から Valibot または Zod の schema を生成する protoc plugin です。
-生成した schema は frontend の form validation で使います。CEL の rule は対象外です。
+`protoc-gen-pvschema-ts` is a protoc plugin. It reads [protovalidate](https://protovalidate.com/) rules from `.proto` files and generates Valibot or Zod schemas.
+The generated schemas are for form validation in a frontend. CEL rules are out of scope.
 
-この文書は、先行事例の調査結果、試作で確かめた事実、設計判断、実装の順序をまとめます。
+This document records the motivation, the prototype results, the design decisions, and the implementation order.
 
-## 先行事例
+## Motivation
 
-2026-11 時点で、`buf.validate` の rule を読んで Zod や Valibot の schema を出す plugin は npm と Web 検索で見つかりませんでした。
+`@bufbuild/protovalidate` has a Standard Schema adapter, and you can pass it to the `standardSchemaResolver` of react-hook-form.
+This plugin generates schemas instead, for two reasons.
 
-| 事例                                                                                  | 内容                                                                           | この plugin との差                                                           |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [`@bufbuild/protovalidate`](https://github.com/bufbuild/protovalidate-es)             | 公式の runtime validator。`createStandardSchemaInit` で Standard Schema に対応 | CEL と RE2 の runtime を bundle に含む。エラー文言は英語の固定文             |
-| [`@bufbuild/protoc-gen-es`](https://github.com/bufbuild/protobuf-es) の `valid_types` | `required` を型に反映する                                                      | 型だけを変える。runtime の検証はしない                                       |
-| [zodproto-ts](https://github.com/harrydehix/zodproto-ts)                              | proto の型から Zod schema を生成する protoc plugin                             | README が min、max、pattern を未対応と明記している。protovalidate を読まない |
-| [`@dtkt/protoform`](https://github.com/datakit-dev/protoform-es)                      | descriptor から React の form を描画し、protovalidate で検証する               | form の UI まで持つ。schema library とは連携しない                           |
-| [protoc-gen-pydantic](https://pkg.go.dev/github.com/cjermain/protoc-gen-pydantic)     | `buf.validate` の rule を Pydantic の制約に変換する                            | Python 向け。rule を言語固有の validator に写す方針は同じ                    |
-| [prost-protovalidate-build](https://docs.rs/crate/prost-protovalidate-build)          | Rust 向け。CEL を含む message は build 時の生成から外す                        | CEL を生成対象から外す前例                                                   |
+The first reason is bundle size. The table shows the same `CreateUserRequest` message with 12 fields, bundled and minified with esbuild, then compressed with gzip.
 
-`@winor30/protoc-gen-ts-contract` は npm にありますが、repository が 404 で内容を確認できていません。
+| Setup                                                              | Size after gzip | Increase over protobuf-es only |
+| ------------------------------------------------------------------ | --------------- | ------------------------------ |
+| protobuf-es and the generated message                              | 28.8 KB         | 0                              |
+| The above plus `createStandardSchema` of `@bufbuild/protovalidate` | 109.9 KB        | +81.1 KB                       |
+| Valibot schema only                                                | 2.6 KB          | +2.6 KB                        |
+| `zod/mini` schema only                                             | 8.3 KB          | +8.3 KB                        |
+| `zod` schema only                                                  | 28.2 KB         | +28.2 KB                       |
 
-## 公式 validator を使わない理由
+The measurement used esbuild with `--bundle --minify --format=esm`, `gzip -9`, `@bufbuild/protovalidate` 1.3.0, `valibot` 1.5.0, and `zod` 4.6.7.
+The schemas were hand-written to match the planned output. The measurement covers one message and one run.
+The CEL evaluator and the RE2-compatible regex engine account for the increase of `@bufbuild/protovalidate`. Tree shaking did not remove them, even though the message uses only standard rules.
 
-`@bufbuild/protovalidate` の Standard Schema は react-hook-form の `standardSchemaResolver` にそのまま渡せます。
-それでも schema を生成する理由は 2 つあります。
+The second reason is error messages. Valibot and Zod let you replace the message of each issue type, and both have locales.
+When a generated schema uses only the standard actions of the library, `@valibot/i18n` and `z.config(z.locales.ja())` work without extra code.
+This plugin has no error message mechanism of its own.
 
-1 つ目は bundle size です。同じ `CreateUserRequest` (12 field) を esbuild で bundle、minify して gzip した結果です。
+## Prototype results
 
-| 構成                                                       | gzip 後  | protobuf-es だけの構成との差 |
-| ---------------------------------------------------------- | -------- | ---------------------------- |
-| protobuf-es と生成 message だけ                            | 28.8 KB  | 0                            |
-| 上記に `@bufbuild/protovalidate` の `createStandardSchema` | 109.9 KB | +81.1 KB                     |
-| Valibot schema だけ                                        | 2.6 KB   | +2.6 KB                      |
-| `zod/mini` schema だけ                                     | 8.3 KB   | +8.3 KB                      |
-| `zod` schema だけ                                          | 28.2 KB  | +28.2 KB                     |
+The prototype lived outside the repository and is not committed.
 
-計測条件は esbuild の `--bundle --minify --format=esm`、`gzip -9`、`@bufbuild/protovalidate` 1.3.0、`valibot` 1.5.0、`zod` 4.6.7 です。
-schema は手書きの想定出力で、1 message、1 回の計測です。
-`@bufbuild/protovalidate` の増分は CEL の評価器と RE2 互換の正規表現 engine が占めます。標準 rule だけを使う場合でも tree shaking では外れませんでした。
+- Inside `createEcmaScriptPlugin`, `getOption(field, field)` returns the typed `buf.validate.field` rules. Nested rules such as `repeated.items` are readable too.
+- The output types of the planned Valibot and Zod schemas are assignable to `MessageInitShape<typeof CreateUserRequestSchema>` from `protoc-gen-es`. `tsc --strict` passes.
+- A validated value can be passed to `create(CreateUserRequestSchema, value)`.
+- An enum expressed as a union of number literals (`v.picklist([1, 2])`) is assignable to the enum type from `protoc-gen-es`. A generated file does not need to import `_pb.ts`.
+- The functional form for `zod/mini` (`z.string().check(z.minLength(1))`) passes the type check when the import changes to `zod`. One Zod output format is enough.
+- The built plugin binary starts on Node 22 and on Node 26.
 
-2 つ目はエラー文言です。Valibot と Zod は issue の種類ごとの文言差し替えと locale を持ちます。
-生成した schema が library 標準の action だけを使えば、`@valibot/i18n` や `z.config(z.locales.ja())` がそのまま効きます。
-この plugin はエラー文言の仕組みを持ちません。
+## Design decisions
 
-## 試作で確かめたこと
+### The shape a schema validates
 
-試作は repository の外で行い、commit していません。
+A schema validates the init shape of protobuf-es. It does not validate the proto3 JSON shape.
 
-- `createEcmaScriptPlugin` の中で `getOption(field, field)` を呼ぶと、`buf.validate.field` の rule を型付きで読めます。`repeated.items` の入れ子も読めます。
-- 想定出力の Valibot schema と Zod schema の出力型は、`protoc-gen-es` の `MessageInitShape<typeof CreateUserRequestSchema>` に代入できます。`tsc --strict` が通りました。
-- 検証済みの値を `create(CreateUserRequestSchema, value)` に渡せます。
-- enum を数値 literal の union (`v.picklist([1, 2])`) で表しても、`protoc-gen-es` の enum 型に代入できます。生成 file は `_pb.ts` を import せずに済みます。
-- `zod/mini` 向けの関数形式 (`z.string().check(z.minLength(1))`) は、import を `zod` に変えるだけで型検査を通ります。Zod 用の出力は 1 種類で足ります。
-- build した plugin の binary は Node 22 と Node 26 の両方で起動します。
+The expected flow is to validate the form values, pass the result to `create(XxxSchema, value)`, and call the RPC.
+The type mapping follows `protoc-gen-es`.
 
-## 設計判断
+| proto                                   | Validated value                                                |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `string`                                | `string`                                                       |
+| `int32` and other 32-bit integers       | integer `number` within the range                              |
+| `int64` and other 64-bit integers       | `bigint`, or `string` for a field with `jstype = JS_STRING`    |
+| `float`, `double`                       | `number`                                                       |
+| `bool`                                  | `boolean`                                                      |
+| `bytes`                                 | `Uint8Array`                                                   |
+| enum                                    | `number`, or a union of the defined values with `defined_only` |
+| message                                 | nested schema, and the field is optional                       |
+| `repeated`                              | array                                                          |
+| `map`                                   | record                                                         |
+| `oneof`                                 | union of `{ case: "name", value }` and `{ case: undefined }`   |
+| `google.protobuf.Timestamp`, `Duration` | `{ seconds: bigint, nanos: number }`                           |
+| wrapper types such as `StringValue`     | the wrapped type, and the field is optional                    |
 
-### schema が検証する形
+A scalar field without `optional` is a required key. protovalidate evaluates the rules of a field without presence even when the value is zero.
+To validate only part of a message, use `v.pick` or `.pick` in the application.
 
-schema は protobuf-es の init shape を検証します。proto3 JSON の形ではありません。
+### Output
 
-form の値を検証し、結果を `create(XxxSchema, value)` に渡して RPC を呼ぶ流れを想定するためです。
-型の対応は `protoc-gen-es` に合わせます。
+- The plugin writes one file per `.proto` file. The file name is `xxx_valibot.ts` for `lib=valibot`, and `xxx_zod.ts` for `lib=zod` and `lib=zod-mini`.
+- The export names are `CreateUserRequestValibotSchema` and `CreateUserRequestZodSchema`. `protoc-gen-es` uses `CreateUserRequestSchema` for the descriptor, so the plugin does not use that name.
+- A generated file imports only `valibot` or `zod`, and other generated schema files. There is no runtime package.
+- A recursive message uses `v.lazy` and `z.lazy`.
 
-| proto                                   | 検証する値                                                  |
-| --------------------------------------- | ----------------------------------------------------------- |
-| `string`                                | `string`                                                    |
-| `int32` などの 32 bit 整数              | 範囲内の整数の `number`                                     |
-| `int64` などの 64 bit 整数              | `bigint`。`jstype = JS_STRING` の field は `string`         |
-| `float`、`double`                       | `number`                                                    |
-| `bool`                                  | `boolean`                                                   |
-| `bytes`                                 | `Uint8Array`                                                |
-| enum                                    | `number`。`defined_only` があれば定義済みの値の union       |
-| message                                 | 入れ子の schema。field は省略可能                           |
-| `repeated`                              | 配列                                                        |
-| `map`                                   | record                                                      |
-| `oneof`                                 | `{ case: "name", value }` と `{ case: undefined }` の union |
-| `google.protobuf.Timestamp`、`Duration` | `{ seconds: bigint, nanos: number }`                        |
-| wrapper 型 (`StringValue` など)         | 中身の型。省略可能                                          |
+### One plugin, with the library as an option
 
-`optional` のない scalar field は必須の key にします。protovalidate は presence のない field に対して、値が zero でも rule を評価します。
-form の一部だけを扱う場合は、利用側で `v.pick` や `.pick` を使います。
+There is one package, `protoc-gen-pvschema-ts`. The `lib=valibot|zod|zod-mini` option selects the output. `lib` is required.
+To generate both Valibot and Zod schemas, list the plugin twice in `buf.gen.yaml`.
 
-### 出力
-
-- 1 つの `.proto` から 1 file を出します。file 名は `lib=valibot` で `xxx_valibot.ts`、`lib=zod` と `lib=zod-mini` で `xxx_zod.ts` です。
-- export 名は `CreateUserRequestValibotSchema`、`CreateUserRequestZodSchema` です。`protoc-gen-es` が `CreateUserRequestSchema` を descriptor に使うため、同じ名前は使いません。
-- 生成 file が import するのは `valibot` か `zod` と、他の生成 schema file だけです。runtime 用の package は作りません。
-- 再帰する message は `v.lazy` と `z.lazy` で表します。
-
-### plugin は 1 つ、library は option で選ぶ
-
-package は `protoc-gen-pvschema-ts` の 1 つです。`lib=valibot|zod|zod-mini` で出力を選びます。`lib` は必須です。
-Valibot と Zod の両方が必要な場合は、`buf.gen.yaml` に plugin を 2 回書きます。
-
-内部は 3 段です。
+The plugin has three stages.
 
 ```text
-descriptor と buf.validate の option
-  -> IR (library に依存しない schema の木)
-  -> emitter (valibot、zod)
+descriptors and buf.validate options
+  -> IR (a schema tree that does not depend on a library)
+  -> emitter (valibot, zod)
 ```
 
-IR が中心の data です。emitter は IR だけを見ます。protobuf の descriptor は IR を作る段より先に渡しません。
+The IR is the central data structure. An emitter reads only the IR. Protobuf descriptors do not go past the stage that builds the IR.
 
 ```ts
 type SchemaNode =
@@ -121,133 +106,132 @@ type FieldNode = { name: string; schema: SchemaNode; presence: "required" | "opt
 type MessageNode = { name: string; fields: FieldNode[] };
 ```
 
-`StringCheck` などの check は `{ kind: "minLength"; value: number }` のような判別 union です。
-対応しない rule は IR を作る段で診断にします。emitter は未対応の check を受け取りません。
+A check such as `StringCheck` is a discriminated union, for example `{ kind: "minLength"; value: number }`.
+The stage that builds the IR reports an unsupported rule as a diagnostic. An emitter never receives an unsupported check.
 
-### rule の対応
+### Rule mapping
 
-library 標準の action があれば必ずそれを使います。標準の action は issue の種類を持ち、文言の差し替えと i18n が効くためです。
-標準の action がない rule だけ `v.check` と `z.refine` を使います。
+The plugin uses a standard action of the library whenever one exists. A standard action has an issue type, so message replacement and i18n work.
+The plugin uses `v.check` and `z.refine` only for a rule that has no standard action.
 
-| rule                                          | Valibot                                                                         | Zod                                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------- |
-| `string.min_len`、`max_len`、`len`            | `minLength`、`maxLength`、`length`                                              | `minLength`、`maxLength`、`length`     |
-| `string.min_bytes`、`max_bytes`               | `minBytes`、`maxBytes`                                                          | `refine`                               |
-| `string.pattern`                              | `regex`                                                                         | `regex`                                |
-| `string.prefix`、`suffix`、`contains`         | `startsWith`、`endsWith`、`includes`                                            | `startsWith`、`endsWith`、`includes`   |
-| `string.not_contains`                         | `excludes`                                                                      | `refine`                               |
-| `string.email`、`uuid`、`uri`、`ipv4`、`ipv6` | `email`、`uuid`、`url`、`ipv4`、`ipv6`                                          | `email`、`uuid`、`url`、`ipv4`、`ipv6` |
-| 数値の `gt`、`gte`、`lt`、`lte`               | `gtValue`、`minValue`、`ltValue`、`maxValue`                                    | `gt`、`gte`、`lt`、`lte`               |
-| `const`、`in`、`not_in`                       | `literal`、`picklist`、`notValues`                                              | `literal`、`refine`                    |
-| `float.finite`                                | `finite`                                                                        | `refine`                               |
-| `enum.defined_only`                           | `picklist`                                                                      | `literal`                              |
-| `repeated.min_items`、`max_items`             | `minLength`、`maxLength`                                                        | `minLength`、`maxLength`               |
-| `repeated.unique`                             | `check`                                                                         | `refine`                               |
-| `repeated.items`、`map.keys`、`map.values`    | 要素の schema に適用                                                            | 要素の schema に適用                   |
-| `map.min_pairs`、`max_pairs`                  | `minEntries`、`maxEntries`                                                      | `refine`                               |
-| `required`                                    | key を必須にする。scalar は zero 値を拒否                                       | 同じ                                   |
-| `ignore`                                      | `IGNORE_ALWAYS` は rule を出さない。`IGNORE_IF_ZERO_VALUE` は zero 値を先に通す | 同じ                                   |
-| `(buf.validate.oneof).required`               | `{ case: undefined }` を union から外す                                         | 同じ                                   |
+| Rule                                          | Valibot                                                                                 | Zod                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------- |
+| `string.min_len`, `max_len`, `len`            | `minLength`, `maxLength`, `length`                                                      | `minLength`, `maxLength`, `length`     |
+| `string.min_bytes`, `max_bytes`               | `minBytes`, `maxBytes`                                                                  | `refine`                               |
+| `string.pattern`                              | `regex`                                                                                 | `regex`                                |
+| `string.prefix`, `suffix`, `contains`         | `startsWith`, `endsWith`, `includes`                                                    | `startsWith`, `endsWith`, `includes`   |
+| `string.not_contains`                         | `excludes`                                                                              | `refine`                               |
+| `string.email`, `uuid`, `uri`, `ipv4`, `ipv6` | `email`, `uuid`, `url`, `ipv4`, `ipv6`                                                  | `email`, `uuid`, `url`, `ipv4`, `ipv6` |
+| numeric `gt`, `gte`, `lt`, `lte`              | `gtValue`, `minValue`, `ltValue`, `maxValue`                                            | `gt`, `gte`, `lt`, `lte`               |
+| `const`, `in`, `not_in`                       | `literal`, `picklist`, `notValues`                                                      | `literal`, `refine`                    |
+| `float.finite`                                | `finite`                                                                                | `refine`                               |
+| `enum.defined_only`                           | `picklist`                                                                              | `literal`                              |
+| `repeated.min_items`, `max_items`             | `minLength`, `maxLength`                                                                | `minLength`, `maxLength`               |
+| `repeated.unique`                             | `check`                                                                                 | `refine`                               |
+| `repeated.items`, `map.keys`, `map.values`    | applied to the element schema                                                           | applied to the element schema          |
+| `map.min_pairs`, `max_pairs`                  | `minEntries`, `maxEntries`                                                              | `refine`                               |
+| `required`                                    | the key is required, and a scalar rejects the zero value                                | same                                   |
+| `ignore`                                      | `IGNORE_ALWAYS` emits no rules, and `IGNORE_IF_ZERO_VALUE` accepts the zero value first | same                                   |
+| `(buf.validate.oneof).required`               | `{ case: undefined }` is removed from the union                                         | same                                   |
 
-この表のうち、試作で動作を確かめたのは `min_len`、`max_len`、`pattern`、`email`、`gte`、`lt`、`not_in` と `defined_only`、`max_items`、`unique`、`max_pairs` です。
-残りは関数が存在することだけを確かめています。
+The prototype ran these rules: `min_len`, `max_len`, `pattern`, `email`, `gte`, `lt`, `not_in` with `defined_only`, `max_items`, `unique`, and `max_pairs`.
+For the other rows, the prototype confirmed only that the functions exist.
 
-### protovalidate との差
+### Differences from protovalidate
 
-frontend の検証は入力の補助です。server が protovalidate で最終の検証をする前提です。
-そのため、次の差を許容し、README に書きます。
+Frontend validation helps the user while they type. The server runs protovalidate and makes the final decision.
+For that reason, the plugin accepts the following differences, and the README documents them.
 
-- **文字数。** protovalidate の `min_len` は Unicode の code point を数えます。Valibot と Zod の `minLength` は UTF-16 の code unit を数えます。絵文字などで差が出ます。`max_len` は client が厳しくなり、`min_len` は client が緩くなります。
-- **正規表現。** protovalidate は RE2 の構文です。生成 code は JavaScript の `RegExp` を使います。plugin は生成時に pattern を `new RegExp(pattern, "u")` で compile し、失敗したら診断を出します。
-- **`email` や `uri` の定義。** library の実装に従います。protovalidate の定義と境界で差が出ます。
+- **String length.** `min_len` in protovalidate counts Unicode code points. `minLength` in Valibot and Zod counts UTF-16 code units. The counts differ for characters such as emoji. The client is stricter for `max_len` and looser for `min_len`.
+- **Regular expressions.** protovalidate uses RE2 syntax. The generated code uses the JavaScript `RegExp`. During generation, the plugin compiles each pattern with `new RegExp(pattern, "u")` and reports a diagnostic on failure.
+- **Definitions of `email` and `uri`.** The generated code follows the implementation of the library. Edge cases differ from the protovalidate definitions.
 
-### 対応しない rule
+### Unsupported rules
 
-- `cel`、`cel_expression`、message 単位の `cel`、predefined rule は対象外です。
-- `Timestamp` の `gt_now`、`within` などの時刻 rule と、`Any`、`FieldMask` の rule は初期の範囲に含めません。
-- `hostname`、`address`、`ip_prefix` など、両 library に標準の action がない well-known な string rule は初期の範囲に含めません。
+- `cel`, `cel_expression`, message-level `cel`, and predefined rules are out of scope.
+- The first version excludes the time rules of `Timestamp`, such as `gt_now` and `within`, and the rules of `Any` and `FieldMask`.
+- The first version excludes well-known string rules that have no standard action in both libraries, such as `hostname`, `address`, and `ip_prefix`.
 
-対応しない rule を見つけた場合、plugin は既定で生成を失敗させ、field 名と rule 名を出します。
-client が黙って検証を落とすと、利用者が気づけないためです。
-`unsupported=skip` を指定すると、その rule を飛ばし、生成 file に comment を残します。
+When the plugin finds an unsupported rule, generation fails by default, and the error names the field and the rule.
+A client that drops a check without notice gives the user no way to find out.
+With `unsupported=skip`, the plugin skips the rule and leaves a comment in the generated file.
 
-## repository の構成
+## Repository layout
 
 ```text
 .
 ├── .github/workflows/ci.yml
 ├── docs/design.md
 ├── packages/
-│   └── protoc-gen-pvschema-ts/   plugin 本体。npm に公開する唯一の package
-├── examples/                     未作成
+│   └── protoc-gen-pvschema-ts/   the plugin, and the only package published to npm
+├── examples/                     not created yet
 ├── .oxlintrc.json
 ├── .oxfmtrc.json
-├── pnpm-workspace.yaml           依存の version は catalog で 1 か所に置く
+├── pnpm-workspace.yaml           the catalog holds dependency versions in one place
 └── tsconfig.base.json
 ```
 
-- **Node。** 開発と CI は Node 26 です。`.node-version` に書きます。公開する plugin の `engines` は `>=22` です。plugin を使う側の Node を 26 に縛らないためです。
-- **TypeScript。** Node 26 は TypeScript を直接実行できます。source は `.ts` の拡張子で import し、`erasableSyntaxOnly` で実行可能な構文だけに絞ります。test は `node --test` で、bundler も test runner も入れません。公開用の JavaScript は `tsc` で `dist` に出します。
-- **lint と format。** `oxlint` と `oxfmt` を root で 1 回ずつ実行します。
+- **Node.** Development and CI use Node 26, set in `.node-version`. The published plugin declares `engines` as `>=22`, so users of the plugin are not forced onto Node 26.
+- **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use `node --test`, with no bundler and no test runner. `tsc` writes the published JavaScript to `dist`.
+- **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
 
-### 追加する予定の directory
+### Planned directories
 
 ```text
 packages/protoc-gen-pvschema-ts/
 ├── src/
-│   ├── plugin.ts        protoplugin の入口
-│   ├── options.ts       plugin option の解析
-│   ├── ir.ts            SchemaNode の型
-│   ├── build-ir.ts      descriptor と rule から IR を作る
+│   ├── plugin.ts        protoplugin entry point
+│   ├── options.ts       plugin option parsing
+│   ├── ir.ts            SchemaNode types
+│   ├── build-ir.ts      builds the IR from descriptors and rules
 │   ├── emit-valibot.ts
 │   └── emit-zod.ts
 └── testdata/
-    ├── proto/           rule ごとの fixture
-    └── gen/             生成結果。commit する
+    ├── proto/           one fixture per rule group
+    └── gen/             generated output, committed
 examples/
-└── react-hook-form/     Vite と React。valibot と zod の両方の form
+└── react-hook-form/     Vite and React, with a Valibot form and a Zod form
 ```
 
-## test
+## Tests
 
-- **生成結果の差分。** `testdata/proto` から生成した file を `testdata/gen` に commit します。CI は再生成して `git diff --exit-code` を実行します。review で出力の変化を読めます。
-- **振る舞い。** 生成した schema に値を渡し、通る値と落ちる値を表で検証します。同じ表を `@bufbuild/protovalidate` にも通し、判定が一致することを確かめます。「protovalidate との差」に書いた差は表に明記して除外します。
-- **型。** 生成した schema の出力型が `MessageInitShape` に代入できることを `tsc` で検査します。
+- **Generated output diff.** The files generated from `testdata/proto` are committed to `testdata/gen`. CI regenerates them and runs `git diff --exit-code`. A reviewer can read each change in the output.
+- **Behavior.** A table of accepted and rejected values runs against the generated schemas. The same table runs against `@bufbuild/protovalidate`, and the verdicts must match. The table marks and excludes the cases listed in "Differences from protovalidate".
+- **Types.** `tsc` checks that the output type of each generated schema is assignable to `MessageInitShape`.
 
 ## CI
 
-`.github/workflows/ci.yml` は 2 つの job を持ちます。
+`.github/workflows/ci.yml` has two jobs.
 
-- `check` は Node 26 で format、lint、型検査、build、test を実行します。
-- `plugin-runtime` は Node 26 で build した binary を Node 22 と Node 24 で起動します。
+- `check` runs the format check, the linter, the type check, the build, and the tests on Node 26.
+- `plugin-runtime` builds the binary on Node 26 and starts it on Node 22 and Node 24.
 
-action は commit SHA で固定します。権限は `contents: read` だけです。
-release の workflow は、公開する内容ができてから追加します。
+Actions are pinned to commit SHAs. The only permission is `contents: read`.
+A release workflow comes later, when there is something to publish.
 
-## example
+## Example
 
-`examples/react-hook-form` は plugin の実装後に追加します。内容は次のとおりです。
+`examples/react-hook-form` comes after the plugin implementation. It contains the following.
 
-- `buf.gen.yaml` で `protoc-gen-es` とこの plugin を並べる設定。
-- `useForm({ resolver: valibotResolver(CreateUserRequestValibotSchema) })` の form。Zod 版も置きます。
-- `<input type="number">` と `int32`、`int64` の `bigint`、`oneof`、`Timestamp` の変換例。form の値と init shape の差が出る場所です。
-- `@valibot/i18n` と `z.config(z.locales.ja())` による日本語のエラー文言。
-- 検証済みの値を `create()` に渡して Connect の client を呼ぶ例。
+- A `buf.gen.yaml` that lists `protoc-gen-es` and this plugin.
+- A form with `useForm({ resolver: valibotResolver(CreateUserRequestValibotSchema) })`, and a Zod version.
+- Conversions for `<input type="number">` with `int32`, `bigint` for `int64`, `oneof`, and `Timestamp`. Form values and the init shape differ in these places.
+- Japanese error messages with `@valibot/i18n` and `z.config(z.locales.ja())`.
+- A call to a Connect client with the validated value passed to `create()`.
 
-## 実装の順序
+## Implementation order
 
-各 step は 1 つの PR で、単独で検証できます。
+Each step is one pull request that can be verified alone.
 
-1. fixture の基盤。`testdata/proto`、`buf.yaml`、再生成の script、CI の差分検査を追加します。
-2. IR と Valibot の emitter。scalar、enum、message、`repeated`、`map`、`oneof`、presence を型だけで出します。rule はまだ読みません。型の検査を通します。
-3. rule の対応。string、数値、enum、`repeated`、`map`、`required`、`ignore` を追加します。振る舞いの表と protovalidate との一致検査を追加します。
-4. Zod の emitter。`lib=zod` と `lib=zod-mini` を追加します。step 3 の表を再利用します。
-5. well-known type と未対応 rule の診断。`unsupported=skip` を追加します。
-6. `examples/react-hook-form`。
-7. npm への公開と release の workflow。
+1. Fixture setup. Add `testdata/proto`, `buf.yaml`, a regeneration script, and the diff check in CI.
+2. The IR and the Valibot emitter. Emit types only for scalars, enums, messages, `repeated`, `map`, `oneof`, and presence. The plugin does not read rules yet. The type check passes.
+3. Rule mapping. Add string, numeric, enum, `repeated`, `map`, `required`, and `ignore` rules. Add the behavior table and the comparison with protovalidate.
+4. The Zod emitter. Add `lib=zod` and `lib=zod-mini`. Reuse the table from step 3.
+5. Well-known types and diagnostics for unsupported rules. Add `unsupported=skip`.
+6. `examples/react-hook-form`.
+7. Publishing to npm and the release workflow.
 
-## 未決の事項
+## Open questions
 
-- **export 名。** `CreateUserRequestValibotSchema` は長いです。`suffix` option で変えられるようにするかは、example を書いてから決めます。
-- **form 向けの入力型。** `<input>` の文字列を `number` や `bigint` に変換する schema (`v.pipe(v.string(), v.transform(...))`) を plugin が出すかは未決です。初期の範囲では出しません。example で変換の手間を確かめてから判断します。
-- **BSR への接続。** fixture は `buf.build/bufbuild/protovalidate` に依存します。Claude Code の cloud 環境は `buf.build` への接続を許可していないため、step 1 の前に環境の allowlist に `buf.build` を追加する必要があります。GitHub Actions では追加の設定は不要です。
+- **Input types for forms.** It is undecided whether the plugin emits schemas that convert an `<input>` string to `number` or `bigint` (`v.pipe(v.string(), v.transform(...))`). The first version does not emit them. The example will show how much conversion code an application needs.
+- **Access to the BSR.** The fixtures depend on `buf.build/bufbuild/protovalidate`. The Claude Code cloud environment does not allow connections to `buf.build`, so the host must be added to the environment allowlist before step 1. GitHub Actions needs no extra setup.

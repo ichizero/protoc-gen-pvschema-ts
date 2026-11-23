@@ -3,7 +3,7 @@
 A protoc plugin that generates [Valibot](https://valibot.dev/) and [Zod](https://zod.dev/) schemas from [protovalidate](https://protovalidate.com/) rules.
 
 The plugin does not generate schemas yet. This repository contains the workspace setup and the design.
-Read [docs/design.md](docs/design.md) (Japanese) for the prior art, the design decisions, and the implementation order.
+Read [docs/design.md](docs/design.md) for the motivation, the design decisions, and the implementation order.
 
 ## Development
 
@@ -18,3 +18,7 @@ pnpm run check
 ```
 
 `pnpm run check` runs the format check, the linter, the type check, the build, and the tests.
+
+## License
+
+[Apache License 2.0](LICENSE)
