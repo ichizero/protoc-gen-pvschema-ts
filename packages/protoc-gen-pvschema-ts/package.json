@@ -1,0 +1,36 @@
+{
+  "name": "protoc-gen-pvschema-ts",
+  "version": "0.0.0",
+  "description": "protoc plugin that generates Valibot and Zod schemas from protovalidate rules",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ichizero/protoc-gen-pvschema-ts.git",
+    "directory": "packages/protoc-gen-pvschema-ts"
+  },
+  "bin": {
+    "protoc-gen-pvschema-ts": "bin/protoc-gen-pvschema-ts"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "catalog:",
+    "@bufbuild/protoplugin": "catalog:",
+    "@bufbuild/protovalidate": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
