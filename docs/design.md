@@ -1,0 +1,238 @@
+# Design
+
+`protoc-gen-pvschema-ts` is a protoc plugin. It reads [protovalidate](https://protovalidate.com/) rules from `.proto` files and generates Valibot or Zod schemas.
+The generated schemas are for form validation in a frontend. CEL rules are out of scope.
+
+This document records the motivation, the prototype results, the design decisions, and the implementation order.
+
+## Motivation
+
+`@bufbuild/protovalidate` has a Standard Schema adapter, and you can pass it to the `standardSchemaResolver` of react-hook-form.
+This plugin generates schemas instead, for two reasons.
+
+The first reason is bundle size. The table shows the same `CreateUserRequest` message with 12 fields, bundled and minified with esbuild, then compressed with gzip.
+
+| Setup                                                              | Size after gzip | Increase over protobuf-es only |
+| ------------------------------------------------------------------ | --------------- | ------------------------------ |
+| protobuf-es and the generated message                              | 28.8 KB         | 0                              |
+| The above plus `createStandardSchema` of `@bufbuild/protovalidate` | 109.9 KB        | +81.1 KB                       |
+| Valibot schema only                                                | 2.6 KB          | +2.6 KB                        |
+| `zod/mini` schema only                                             | 8.3 KB          | +8.3 KB                        |
+| `zod` schema only                                                  | 28.2 KB         | +28.2 KB                       |
+
+The measurement used esbuild with `--bundle --minify --format=esm`, `gzip -9`, `@bufbuild/protovalidate` 1.3.0, `valibot` 1.5.0, and `zod` 4.6.7.
+The schemas were hand-written to match the planned output. The measurement covers one message and one run.
+The CEL evaluator and the RE2-compatible regex engine account for the increase of `@bufbuild/protovalidate`. Tree shaking did not remove them, even though the message uses only standard rules.
+
+The second reason is error messages. Valibot and Zod let you replace the message of each issue type, and both have locales.
+When a generated schema uses only the standard actions of the library, `@valibot/i18n` and `z.config(z.locales.ja())` work without extra code.
+This plugin has no error message mechanism of its own.
+
+## Prototype results
+
+The prototype lived outside the repository and is not committed.
+
+- Inside `createEcmaScriptPlugin`, `getOption(field, field)` returns the typed `buf.validate.field` rules. Nested rules such as `repeated.items` are readable too.
+- The output types of the planned Valibot and Zod schemas are assignable to `MessageInitShape<typeof CreateUserRequestSchema>` from `protoc-gen-es`. `tsc --strict` passes.
+- A validated value can be passed to `create(CreateUserRequestSchema, value)`.
+- An enum expressed as a union of number literals (`v.picklist([1, 2])`) is assignable to the enum type from `protoc-gen-es`. A generated file does not need to import `_pb.ts`.
+- The functional form for `zod/mini` (`z.string().check(z.minLength(1))`) passes the type check when the import changes to `zod`. One Zod output format is enough.
+- The built plugin binary starts on Node 22 and on Node 26.
+
+## Design decisions
+
+### The shape a schema validates
+
+A schema validates the init shape of protobuf-es. It does not validate the proto3 JSON shape.
+
+The expected flow is to validate the form values, pass the result to `create(XxxSchema, value)`, and call the RPC.
+The type mapping follows `protoc-gen-es`.
+
+| proto                                   | Validated value                                                |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `string`                                | `string`                                                       |
+| `int32` and other 32-bit integers       | integer `number` within the range                              |
+| `int64` and other 64-bit integers       | `bigint`, or `string` for a field with `jstype = JS_STRING`    |
+| `float`, `double`                       | `number`                                                       |
+| `bool`                                  | `boolean`                                                      |
+| `bytes`                                 | `Uint8Array`                                                   |
+| enum                                    | `number`, or a union of the defined values with `defined_only` |
+| message                                 | nested schema, and the field is optional                       |
+| `repeated`                              | array                                                          |
+| `map`                                   | record                                                         |
+| `oneof`                                 | union of `{ case: "name", value }` and `{ case: undefined }`   |
+| `google.protobuf.Timestamp`, `Duration` | `{ seconds: bigint, nanos: number }`                           |
+| wrapper types such as `StringValue`     | the wrapped type, and the field is optional                    |
+
+A scalar field without `optional` is a required key. protovalidate evaluates the rules of a field without presence even when the value is zero.
+To validate only part of a message, use `v.pick` or `.pick` in the application.
+
+### Output
+
+- The plugin writes one file per `.proto` file. The file name is `xxx_valibot.ts` for `lib=valibot`, and `xxx_zod.ts` for `lib=zod` and `lib=zod-mini`.
+- The export names are `CreateUserRequestValibotSchema` and `CreateUserRequestZodSchema`. `protoc-gen-es` uses `CreateUserRequestSchema` for the descriptor, so the plugin does not use that name.
+- A generated file imports only `valibot` or `zod`, and other generated schema files. There is no runtime package.
+- A recursive message uses `v.lazy` and `z.lazy`.
+
+### One plugin, with the library as an option
+
+There is one package, `protoc-gen-pvschema-ts`. The `lib=valibot|zod|zod-mini` option selects the output. `lib` is required.
+To generate both Valibot and Zod schemas, list the plugin twice in `buf.gen.yaml`.
+
+The plugin has three stages.
+
+```text
+descriptors and buf.validate options
+  -> IR (a schema tree that does not depend on a library)
+  -> emitter (valibot, zod)
+```
+
+The IR is the central data structure. An emitter reads only the IR. Protobuf descriptors do not go past the stage that builds the IR.
+
+```ts
+type SchemaNode =
+  | { kind: "string"; checks: StringCheck[] }
+  | { kind: "number"; numeric: "int32" | "uint32" | "float" | "double"; checks: NumberCheck[] }
+  | { kind: "bigint"; numeric: "int64" | "uint64"; checks: BigintCheck[] }
+  | { kind: "boolean"; const?: boolean }
+  | { kind: "bytes"; checks: BytesCheck[] }
+  | { kind: "enum"; values: number[] | undefined; checks: EnumCheck[] }
+  | { kind: "ref"; message: MessageRef }
+  | { kind: "array"; item: SchemaNode; checks: ArrayCheck[] }
+  | { kind: "record"; key: SchemaNode; value: SchemaNode; checks: RecordCheck[] }
+  | { kind: "oneof"; cases: { name: string; value: SchemaNode }[]; required: boolean };
+
+type FieldNode = { name: string; schema: SchemaNode; presence: "required" | "optional" };
+type MessageNode = { name: string; fields: FieldNode[] };
+```
+
+A check such as `StringCheck` is a discriminated union, for example `{ kind: "minLength"; value: number }`.
+The stage that builds the IR reports an unsupported rule as a diagnostic. An emitter never receives an unsupported check.
+
+### Rule mapping
+
+The plugin uses a standard action of the library whenever one exists. A standard action has an issue type, so message replacement and i18n work.
+The plugin uses `v.check` and `z.refine` only for a rule that has no standard action.
+
+| Rule                                          | Valibot                                                                                 | Zod                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------- |
+| `string.min_len`, `max_len`, `len`            | `minLength`, `maxLength`, `length`                                                      | `minLength`, `maxLength`, `length`     |
+| `string.min_bytes`, `max_bytes`               | `minBytes`, `maxBytes`                                                                  | `refine`                               |
+| `string.pattern`                              | `regex`                                                                                 | `regex`                                |
+| `string.prefix`, `suffix`, `contains`         | `startsWith`, `endsWith`, `includes`                                                    | `startsWith`, `endsWith`, `includes`   |
+| `string.not_contains`                         | `excludes`                                                                              | `refine`                               |
+| `string.email`, `uuid`, `uri`, `ipv4`, `ipv6` | `email`, `uuid`, `url`, `ipv4`, `ipv6`                                                  | `email`, `uuid`, `url`, `ipv4`, `ipv6` |
+| numeric `gt`, `gte`, `lt`, `lte`              | `gtValue`, `minValue`, `ltValue`, `maxValue`                                            | `gt`, `gte`, `lt`, `lte`               |
+| `const`, `in`, `not_in`                       | `literal`, `picklist`, `notValues`                                                      | `literal`, `refine`                    |
+| `float.finite`                                | `finite`                                                                                | `refine`                               |
+| `enum.defined_only`                           | `picklist`                                                                              | `literal`                              |
+| `repeated.min_items`, `max_items`             | `minLength`, `maxLength`                                                                | `minLength`, `maxLength`               |
+| `repeated.unique`                             | `check`                                                                                 | `refine`                               |
+| `repeated.items`, `map.keys`, `map.values`    | applied to the element schema                                                           | applied to the element schema          |
+| `map.min_pairs`, `max_pairs`                  | `minEntries`, `maxEntries`                                                              | `refine`                               |
+| `required`                                    | the key is required, and a scalar rejects the zero value                                | same                                   |
+| `ignore`                                      | `IGNORE_ALWAYS` emits no rules, and `IGNORE_IF_ZERO_VALUE` accepts the zero value first | same                                   |
+| `(buf.validate.oneof).required`               | `{ case: undefined }` is removed from the union                                         | same                                   |
+
+The prototype ran these rules: `min_len`, `max_len`, `pattern`, `email`, `gte`, `lt`, `not_in` with `defined_only`, `max_items`, `unique`, and `max_pairs`.
+For the other rows, the prototype confirmed only that the functions exist.
+
+### Differences from protovalidate
+
+Frontend validation helps the user while they type. The server runs protovalidate and makes the final decision.
+For that reason, the plugin accepts the following differences, and the README documents them.
+
+- **String length.** `min_len` in protovalidate counts Unicode code points. `minLength` in Valibot and Zod counts UTF-16 code units. The counts differ for characters such as emoji. The client is stricter for `max_len` and looser for `min_len`.
+- **Regular expressions.** protovalidate uses RE2 syntax. The generated code uses the JavaScript `RegExp`. During generation, the plugin compiles each pattern with `new RegExp(pattern, "u")` and reports a diagnostic on failure.
+- **Definitions of `email` and `uri`.** The generated code follows the implementation of the library. Edge cases differ from the protovalidate definitions.
+
+### Unsupported rules
+
+- `cel`, `cel_expression`, message-level `cel`, and predefined rules are out of scope.
+- The first version excludes the time rules of `Timestamp`, such as `gt_now` and `within`, and the rules of `Any` and `FieldMask`.
+- The first version excludes well-known string rules that have no standard action in both libraries, such as `hostname`, `address`, and `ip_prefix`.
+
+When the plugin finds an unsupported rule, generation fails by default, and the error names the field and the rule.
+A client that drops a check without notice gives the user no way to find out.
+With `unsupported=skip`, the plugin skips the rule and leaves a comment in the generated file.
+
+## Repository layout
+
+```text
+.
+├── .github/workflows/ci.yml
+├── docs/design.md
+├── packages/
+│   └── protoc-gen-pvschema-ts/   the plugin, and the only package published to npm
+├── examples/                     not created yet
+├── .oxlintrc.json
+├── .oxfmtrc.json
+├── mise.toml                     makes mise read the tool versions from package.json
+├── pnpm-workspace.yaml           the catalog holds dependency versions in one place
+└── tsconfig.base.json
+```
+
+- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=22`, so users of the plugin are not forced onto Node 26.
+- **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use `node --test`, with no bundler and no test runner. `tsc` writes the published JavaScript to `dist`.
+- **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
+
+### Planned directories
+
+```text
+packages/protoc-gen-pvschema-ts/
+├── src/
+│   ├── plugin.ts        protoplugin entry point
+│   ├── options.ts       plugin option parsing
+│   ├── ir.ts            SchemaNode types
+│   ├── build-ir.ts      builds the IR from descriptors and rules
+│   ├── emit-valibot.ts
+│   └── emit-zod.ts
+└── testdata/
+    ├── proto/           one fixture per rule group
+    └── gen/             generated output, committed
+examples/
+└── react-hook-form/     Vite and React, with a Valibot form and a Zod form
+```
+
+## Tests
+
+- **Generated output diff.** The files generated from `testdata/proto` are committed to `testdata/gen`. CI regenerates them and runs `git diff --exit-code`. A reviewer can read each change in the output.
+- **Behavior.** A table of accepted and rejected values runs against the generated schemas. The same table runs against `@bufbuild/protovalidate`, and the verdicts must match. The table marks and excludes the cases listed in "Differences from protovalidate".
+- **Types.** `tsc` checks that the output type of each generated schema is assignable to `MessageInitShape`.
+
+## CI
+
+`.github/workflows/ci.yml` has two jobs.
+
+- `check` runs the format check, the linter, the type check, the build, and the tests on Node 26.
+- `plugin-runtime` builds the binary on Node 26 and starts it on Node 22 and Node 24.
+
+Actions are pinned to commit SHAs. The only permission is `contents: read`.
+A release workflow comes later, when there is something to publish.
+
+## Example
+
+`examples/react-hook-form` comes after the plugin implementation. It contains the following.
+
+- A `buf.gen.yaml` that lists `protoc-gen-es` and this plugin.
+- A form with `useForm({ resolver: valibotResolver(CreateUserRequestValibotSchema) })`, and a Zod version.
+- Conversions for `<input type="number">` with `int32`, `bigint` for `int64`, `oneof`, and `Timestamp`. Form values and the init shape differ in these places.
+- Japanese error messages with `@valibot/i18n` and `z.config(z.locales.ja())`.
+- A call to a Connect client with the validated value passed to `create()`.
+
+## Implementation order
+
+Each step is one pull request that can be verified alone.
+
+1. Fixture setup. Add `testdata/proto`, `buf.yaml`, a regeneration script, and the diff check in CI.
+2. The IR and the Valibot emitter. Emit types only for scalars, enums, messages, `repeated`, `map`, `oneof`, and presence. The plugin does not read rules yet. The type check passes.
+3. Rule mapping. Add string, numeric, enum, `repeated`, `map`, `required`, and `ignore` rules. Add the behavior table and the comparison with protovalidate.
+4. The Zod emitter. Add `lib=zod` and `lib=zod-mini`. Reuse the table from step 3.
+5. Well-known types and diagnostics for unsupported rules. Add `unsupported=skip`.
+6. `examples/react-hook-form`.
+7. Publishing to npm and the release workflow.
+
+## Open questions
+
+- **Input types for forms.** It is undecided whether the plugin emits schemas that convert an `<input>` string to `number` or `bigint` (`v.pipe(v.string(), v.transform(...))`). The first version does not emit them. The example will show how much conversion code an application needs.
+- **Access to the BSR.** The fixtures depend on `buf.build/bufbuild/protovalidate`. The Claude Code cloud environment does not allow connections to `buf.build`, so the host must be added to the environment allowlist before step 1. GitHub Actions needs no extra setup.
