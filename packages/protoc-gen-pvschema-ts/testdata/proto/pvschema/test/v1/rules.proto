@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package pvschema.test.v1;
+
+import "buf/validate/validate.proto";
+
+enum Color {
+  COLOR_UNSPECIFIED = 0;
+  COLOR_RED = 1;
+  COLOR_GREEN = 2;
+  COLOR_BLUE = 3;
+}
+
+message Strings {
+  string min_max = 1 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 5
+  }];
+  string len = 2 [(buf.validate.field).string.len = 3];
+  string pattern = 3 [(buf.validate.field).string.pattern = "^[a-z]+/[0-9]+$"];
+  string affixes = 4 [(buf.validate.field).string = {
+    prefix: "pre"
+    suffix: "fix"
+    contains: "-"
+    not_contains: "x-"
+  }];
+  string email = 5 [(buf.validate.field).string.email = true];
+  string uuid = 6 [(buf.validate.field).string.uuid = true];
+  string uri = 7 [(buf.validate.field).string.uri = true];
+  string ipv4 = 8 [(buf.validate.field).string.ipv4 = true];
+  string ipv6 = 9 [(buf.validate.field).string.ipv6 = true];
+  string in = 10 [(buf.validate.field).string = {
+    in: [
+      "a",
+      "b"
+    ]
+  }];
+  string not_in = 11 [(buf.validate.field).string = {
+    not_in: [
+      "a",
+      "b"
+    ]
+  }];
+  string const = 12 [(buf.validate.field).string.const = "fixed"];
+  string bytes = 13 [(buf.validate.field).string = {
+    min_bytes: 2
+    max_bytes: 4
+  }];
+  string required = 14 [(buf.validate.field).required = true];
+  string ignore_zero = 15 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {min_len: 3}
+  }];
+  string ignore_always = 16 [(buf.validate.field).ignore = IGNORE_ALWAYS];
+  optional string optional = 17 [(buf.validate.field).string.min_len = 3];
+  string ulid = 18 [(buf.validate.field).string.ulid = true];
+}
+
+message Numbers {
+  int32 int32_range = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lt: 10
+  }];
+  uint32 uint32_exclusive = 2 [(buf.validate.field).uint32 = {
+    gt: 1
+    lte: 10
+  }];
+  int64 int64_range = 3 [(buf.validate.field).int64 = {
+    gte: 1
+    lte: 10
+  }];
+  uint64 uint64_plain = 4;
+  double double_range = 5 [(buf.validate.field).double = {
+    gt: 0
+    lt: 1
+    finite: true
+  }];
+  float float_plain = 6;
+  sint32 in = 7 [(buf.validate.field).sint32 = {
+    in: [
+      1,
+      2
+    ]
+  }];
+  fixed32 not_in = 8 [(buf.validate.field).fixed32 = {
+    not_in: [
+      1,
+      2
+    ]
+  }];
+  sfixed64 const = 9 [(buf.validate.field).sfixed64.const = 7];
+  int32 required = 10 [(buf.validate.field).required = true];
+  int32 plain = 11;
+  bool must_be_true = 12 [(buf.validate.field).bool.const = true];
+  bytes bytes_len = 13 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 2
+  }];
+  int64 as_string = 14 [jstype = JS_STRING];
+}
+
+message Collections {
+  repeated string tags = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 3
+    unique: true
+    items: {
+      string: {min_len: 2}
+    }
+  }];
+  map<string, int32> scores = 2 [(buf.validate.field).map = {
+    min_pairs: 1
+    max_pairs: 2
+    keys: {
+      string: {min_len: 2}
+    }
+    values: {
+      int32: {gte: 0}
+    }
+  }];
+  Color defined = 3 [(buf.validate.field).enum.defined_only = true];
+  Color defined_not_zero = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  Color open = 5;
+  Color in = 6 [(buf.validate.field).enum = {
+    in: [
+      1,
+      2
+    ]
+  }];
+  repeated Color colors = 7 [(buf.validate.field).repeated.items.enum.defined_only = true];
+  map<int32, string> by_number = 8;
+  repeated int64 ids = 9 [(buf.validate.field).repeated.unique = true];
+}

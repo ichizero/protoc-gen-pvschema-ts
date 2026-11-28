@@ -1,0 +1,29 @@
+version: v2
+clean: true
+inputs:
+  - directory: proto
+plugins:
+  - local: [node, ../node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es]
+    out: gen/es
+    opt:
+      - target=js+dts
+      - import_extension=js
+      - rewrite_imports=./buf/validate/*_pb.js:@bufbuild/protovalidate/gen
+  - local: [node, ../src/main.ts]
+    out: gen/valibot
+    opt:
+      - target=ts
+      - lib=valibot
+      - import_extension=ts
+  - local: [node, ../src/main.ts]
+    out: gen/zod
+    opt:
+      - target=ts
+      - lib=zod
+      - import_extension=ts
+  - local: [node, ../src/main.ts]
+    out: gen/zod-mini
+    opt:
+      - target=ts
+      - lib=zod-mini
+      - import_extension=ts

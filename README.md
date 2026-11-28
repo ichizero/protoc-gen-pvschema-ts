@@ -2,8 +2,85 @@
 
 A protoc plugin that generates [Valibot](https://valibot.dev/) and [Zod](https://zod.dev/) schemas from [protovalidate](https://protovalidate.com/) rules.
 
-The plugin does not generate schemas yet. This repository contains the workspace setup and the design.
-Read [docs/design.md](docs/design.md) for the motivation, the design decisions, and the implementation order.
+The generated schemas validate the init shape of [protobuf-es](https://github.com/bufbuild/protobuf-es), so you can pass a validated value to `create()`.
+The schemas use the standard actions of each library, so the message customization and the locales of Valibot and Zod apply.
+The plugin does not support CEL rules.
+
+The package is not published to npm yet.
+
+## Usage
+
+Add the plugin to `buf.gen.yaml` next to `protoc-gen-es`. Set `lib` to `valibot`, `zod`, or `zod-mini`.
+
+```yaml
+version: v2
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    opt: target=ts
+  - local: protoc-gen-pvschema-ts
+    out: src/gen
+    opt:
+      - target=ts
+      - lib=valibot
+```
+
+For this message:
+
+```proto
+message CreateUserRequest {
+  string name = 1 [(buf.validate.field).string = {min_len: 1, max_len: 50}];
+  string email = 2 [(buf.validate.field).string.email = true];
+  optional int32 age = 3 [(buf.validate.field).int32 = {gte: 0, lt: 150}];
+}
+```
+
+the plugin writes `user_valibot.ts` with `lib=valibot`:
+
+```ts
+import * as v from "valibot";
+
+export const CreateUserRequestValibotSchema = v.object({
+  name: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
+  email: v.pipe(v.string(), v.email()),
+  age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
+});
+```
+
+and `user_zod.ts` with `lib=zod` or `lib=zod-mini`:
+
+```ts
+import * as z from "zod";
+
+export const CreateUserRequestZodSchema = z.object({
+  name: z.string().check(z.minLength(1), z.maxLength(50)),
+  email: z.string().check(z.email()),
+  age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
+});
+```
+
+### Options
+
+| Option        | Values                       | Default  | Description                                                                  |
+| ------------- | ---------------------------- | -------- | ---------------------------------------------------------------------------- |
+| `lib`         | `valibot`, `zod`, `zod-mini` | required | The schema library to generate for.                                          |
+| `unsupported` | `error`, `skip`              | `error`  | What to do with a rule that the plugin cannot translate, such as a CEL rule. |
+
+With `unsupported=error`, generation fails and lists each unsupported rule.
+With `unsupported=skip`, the plugin leaves the rule out and writes a comment in the generated file.
+
+The plugin also accepts the standard options of protobuf-es plugins, such as `target` and `import_extension`.
+
+### Differences from protovalidate
+
+Validate on the server with protovalidate as well. The generated schemas differ from protovalidate in these cases.
+
+- `string.min_len`, `max_len`, and `len` count UTF-16 code units in Valibot. protovalidate and Zod count Unicode code points.
+- `string.pattern` uses the JavaScript `RegExp` with the `u` flag, not RE2. A pattern that JavaScript cannot compile is an unsupported rule.
+- `email`, `uri`, and the other formats follow the implementation of the library.
+- A Zod schema rejects `Infinity` for every `float` and `double` field.
+
+Read [docs/design.md](docs/design.md) for the type mapping, the rule mapping, and the design decisions.
 
 ## Development
 
@@ -25,6 +102,12 @@ pnpm run check
 ```
 
 `pnpm run check` runs the format check, the linter, the type check, the build, and the tests.
+
+After you change the plugin output, regenerate the committed fixtures. `buf` needs network access to `buf.build`.
+
+```bash
+pnpm run generate
+```
 
 ## License
 
