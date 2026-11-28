@@ -153,7 +153,8 @@ With `unsupported=error`, generation fails, and the error names each field and r
 ├── docs/design.md
 ├── packages/
 │   └── protoc-gen-pvschema-ts/   the plugin, and the only package published to npm
-├── examples/                     not created yet
+├── examples/
+│   └── react-hook-form/          a form for each library
 ├── .oxlintrc.json
 ├── .oxfmtrc.json
 ├── mise.toml                     makes mise read the tool versions from package.json
@@ -202,23 +203,15 @@ A release workflow comes later, when there is something to publish.
 
 ## Example
 
-`examples/react-hook-form` comes after the plugin implementation. It contains the following.
-
-- A `buf.gen.yaml` that lists `protoc-gen-es` and this plugin.
-- A form with `useForm({ resolver: valibotResolver(CreateUserRequestValibotSchema) })`, and a Zod version.
-- Conversions for `<input type="number">` with `int32`, `bigint` for `int64`, `oneof`, and `Timestamp`. Form values and the init shape differ in these places.
-- Japanese error messages with `@valibot/i18n` and `z.config(z.locales.ja())`.
-- A call to a Connect client with the validated value passed to `create()`.
+`examples/react-hook-form` is a Vite and React app. It has a Valibot form and a Zod form that share one component, with the resolver as a prop.
+The example shows the conversions from an `<input>` string for `int32`, `int64`, `repeated`, enum, and `oneof` fields, the Japanese messages of both libraries, and the `create()` call with the validated value.
 
 ## Implementation status
 
 The plugin generates Valibot, Zod, and `zod/mini` schemas for the rules in "Rule mapping", and reports unsupported rules.
-These steps remain.
-
-1. `examples/react-hook-form`.
-2. Publishing to npm and the release workflow.
+Publishing to npm and the release workflow remain.
 
 ## Open questions
 
-- **Input types for forms.** It is undecided whether the plugin emits schemas that convert an `<input>` string to `number` or `bigint` (`v.pipe(v.string(), v.transform(...))`). The plugin does not emit them. The example will show how much conversion code an application needs.
+- **Input types for forms.** It is undecided whether the plugin emits schemas that convert an `<input>` string to `number` or `bigint` (`v.pipe(v.string(), v.transform(...))`). The plugin does not emit them. The example converts with `setValueAs` in about 30 lines.
 - **Recursive messages.** A reference that closes a cycle uses `v.lazy` or `z.lazy` with an `any` output type, so the type of that field is not checked.

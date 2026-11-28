@@ -1,0 +1,19 @@
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    opt:
+      - target=ts
+      # The generated message imports the buf.validate descriptor from the protovalidate package.
+      - rewrite_imports=./buf/validate/*_pb.js:@bufbuild/protovalidate/gen
+  - local: protoc-gen-pvschema-ts
+    out: src/gen
+    opt:
+      - target=ts
+      - lib=valibot
+  - local: protoc-gen-pvschema-ts
+    out: src/gen
+    opt:
+      - target=ts
+      - lib=zod-mini

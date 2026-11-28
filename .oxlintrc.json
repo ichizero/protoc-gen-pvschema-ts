@@ -6,5 +6,8 @@
     "suspicious": "error",
     "perf": "warn"
   },
+  "rules": {
+    "import/no-unassigned-import": "off"
+  },
   "ignorePatterns": ["**/dist/**", "**/gen/**"]
 }
