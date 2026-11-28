@@ -1,0 +1,432 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { create, type DescMessage, type MessageInitShape } from "@bufbuild/protobuf";
+import { createValidator } from "@bufbuild/protovalidate";
+import * as v from "valibot";
+import type * as z from "zod";
+import type * as zm from "zod/mini";
+import { EdgeSchema } from "../testdata/gen/es/pvschema/test/v1/edge_pb.js";
+import {
+  CollectionsSchema,
+  NumbersSchema,
+  StringsSchema,
+} from "../testdata/gen/es/pvschema/test/v1/rules_pb.js";
+import { StructureSchema, TreeSchema } from "../testdata/gen/es/pvschema/test/v1/structure_pb.js";
+import * as edgeValibot from "../testdata/gen/valibot/pvschema/test/v1/edge_valibot.ts";
+import * as rulesValibot from "../testdata/gen/valibot/pvschema/test/v1/rules_valibot.ts";
+import * as structureValibot from "../testdata/gen/valibot/pvschema/test/v1/structure_valibot.ts";
+import * as edgeZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/edge_zod.ts";
+import * as rulesZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/rules_zod.ts";
+import * as structureZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/structure_zod.ts";
+import * as edgeZod from "../testdata/gen/zod/pvschema/test/v1/edge_zod.ts";
+import * as rulesZod from "../testdata/gen/zod/pvschema/test/v1/rules_zod.ts";
+import * as structureZod from "../testdata/gen/zod/pvschema/test/v1/structure_zod.ts";
+
+type Verdict = "valid" | "invalid";
+
+type Case = {
+  name: string;
+  patch: Record<string, unknown>;
+  expect: Verdict;
+  /** What the Valibot schema decides, when it differs from `expect`. */
+  valibot?: Verdict;
+  /**
+   * What protovalidate decides, when it differs from `expect`.
+   * "untyped" marks a value that the protobuf types cannot hold, so protovalidate never sees it.
+   */
+  protovalidate?: Verdict | "untyped";
+};
+
+type Suite = {
+  desc: DescMessage;
+  valibot: v.GenericSchema;
+  zod: z.ZodType;
+  zodMini: zm.ZodMiniType;
+  base: Record<string, unknown>;
+  cases: Case[];
+};
+
+const valid = (name: string, patch: Record<string, unknown>): Case => ({
+  name,
+  patch,
+  expect: "valid",
+});
+const invalid = (name: string, patch: Record<string, unknown>): Case => ({
+  name,
+  patch,
+  expect: "invalid",
+});
+const untyped = (name: string, patch: Record<string, unknown>): Case => ({
+  name,
+  patch,
+  expect: "invalid",
+  protovalidate: "untyped",
+});
+
+const validStrings = {
+  minMax: "ab",
+  len: "abc",
+  pattern: "ab/12",
+  affixes: "pre-fix",
+  email: "a@example.com",
+  uuid: "123e4567-e89b-12d3-a456-426614174000",
+  uri: "https://example.com/a",
+  ipv4: "192.168.0.1",
+  ipv6: "::1",
+  in: "a",
+  notIn: "c",
+  const: "fixed",
+  bytes: "ab",
+  required: "x",
+  ignoreZero: "",
+  ignoreAlways: "",
+  ulid: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+};
+
+const validTree = { label: "root", children: [] };
+
+const suites: Record<string, Suite> = {
+  Strings: {
+    desc: StringsSchema,
+    valibot: rulesValibot.StringsValibotSchema,
+    zod: rulesZod.StringsZodSchema,
+    zodMini: rulesZodMini.StringsZodSchema,
+    base: validStrings,
+    cases: [
+      valid("base", {}),
+      invalid("min_len", { minMax: "a" }),
+      invalid("max_len", { minMax: "abcdef" }),
+      invalid("len", { len: "ab" }),
+      invalid("pattern", { pattern: "AB/12" }),
+      invalid("suffix", { affixes: "pre-fi" }),
+      invalid("contains", { affixes: "prefix" }),
+      invalid("not_contains", { affixes: "prex-fix" }),
+      invalid("email", { email: "abc" }),
+      invalid("uuid", { uuid: "x" }),
+      invalid("uri", { uri: "not a uri" }),
+      invalid("ipv4", { ipv4: "::1" }),
+      invalid("ipv6", { ipv6: "1.2.3.4" }),
+      invalid("in", { in: "c" }),
+      invalid("not_in", { notIn: "a" }),
+      invalid("const", { const: "other" }),
+      invalid("min_bytes", { bytes: "a" }),
+      invalid("max_bytes", { bytes: "あい" }),
+      valid("bytes counts UTF-8 bytes", { bytes: "あ" }),
+      invalid("required", { required: "" }),
+      valid("ignore zero, set", { ignoreZero: "abc" }),
+      invalid("ignore zero, short", { ignoreZero: "ab" }),
+      valid("ignore always", { ignoreAlways: "x" }),
+      valid("optional, set", { optional: "abc" }),
+      invalid("optional, short", { optional: "ab" }),
+      invalid("ulid", { ulid: "x" }),
+      {
+        name: "min_len counts code points, Valibot counts UTF-16 code units",
+        patch: { minMax: "😀" },
+        expect: "invalid",
+        valibot: "valid",
+      },
+    ],
+  },
+  Numbers: {
+    desc: NumbersSchema,
+    valibot: rulesValibot.NumbersValibotSchema,
+    zod: rulesZod.NumbersZodSchema,
+    zodMini: rulesZodMini.NumbersZodSchema,
+    base: {
+      int32Range: 1,
+      uint32Exclusive: 2,
+      int64Range: 1n,
+      uint64Plain: 0n,
+      doubleRange: 0.5,
+      floatPlain: 0,
+      in: 1,
+      notIn: 3,
+      const: 7n,
+      required: 1,
+      plain: 0,
+      mustBeTrue: true,
+      bytesLen: new Uint8Array(1),
+      asString: "0",
+    },
+    cases: [
+      valid("base", {}),
+      invalid("gte", { int32Range: 0 }),
+      invalid("lt", { int32Range: 10 }),
+      valid("below lt", { int32Range: 9 }),
+      untyped("int32 fraction", { int32Range: 1.5 }),
+      untyped("int32 overflow", { plain: 2 ** 31 }),
+      untyped("int32 from string", { plain: "1" }),
+      invalid("gt", { uint32Exclusive: 1 }),
+      invalid("lte", { uint32Exclusive: 11 }),
+      valid("at lte", { uint32Exclusive: 10 }),
+      invalid("int64 gte", { int64Range: 0n }),
+      invalid("int64 lte", { int64Range: 11n }),
+      untyped("int64 from number", { int64Range: 1 }),
+      untyped("uint64 negative", { uint64Plain: -1n }),
+      invalid("double gt", { doubleRange: 0 }),
+      invalid("double lt", { doubleRange: 1 }),
+      invalid("in", { in: 3 }),
+      invalid("not_in", { notIn: 1 }),
+      invalid("const", { const: 8n }),
+      invalid("required", { required: 0 }),
+      invalid("bool const", { mustBeTrue: false }),
+      invalid("bytes min_len", { bytesLen: new Uint8Array(0) }),
+      invalid("bytes max_len", { bytesLen: new Uint8Array(3) }),
+    ],
+  },
+  Collections: {
+    desc: CollectionsSchema,
+    valibot: rulesValibot.CollectionsValibotSchema,
+    zod: rulesZod.CollectionsZodSchema,
+    zodMini: rulesZodMini.CollectionsZodSchema,
+    base: {
+      tags: ["ab"],
+      scores: { ab: 1 },
+      defined: 1,
+      definedNotZero: 1,
+      open: 99,
+      in: 1,
+      colors: [1],
+      byNumber: { 1: "a" },
+      ids: [1n, 2n],
+    },
+    cases: [
+      valid("base", {}),
+      invalid("min_items", { tags: [] }),
+      invalid("max_items", { tags: ["ab", "cd", "ef", "gh"] }),
+      invalid("unique", { tags: ["ab", "ab"] }),
+      invalid("items", { tags: ["a"] }),
+      invalid("min_pairs", { scores: {} }),
+      invalid("max_pairs", { scores: { ab: 1, cd: 2, ef: 3 } }),
+      invalid("keys", { scores: { a: 1 } }),
+      invalid("values", { scores: { ab: -1 } }),
+      valid("defined_only accepts zero", { defined: 0 }),
+      invalid("defined_only", { defined: 9 }),
+      invalid("defined_only with not_in", { definedNotZero: 0 }),
+      invalid("enum in", { in: 3 }),
+      invalid("repeated enum items", { colors: [9] }),
+      invalid("unique bigint", { ids: [1n, 1n] }),
+    ],
+  },
+  Structure: {
+    desc: StructureSchema,
+    valibot: structureValibot.StructureValibotSchema,
+    zod: structureZod.StructureZodSchema,
+    zodMini: structureZodMini.StructureZodSchema,
+    base: {
+      requiredNested: { name: "a" },
+      list: [],
+      byName: {},
+      requiredChoice: { case: "a", value: "" },
+      wrappedList: [],
+    },
+    cases: [
+      valid("base", {}),
+      invalid("required message", { requiredNested: undefined }),
+      invalid("required message content", { requiredNested: { name: "" } }),
+      invalid("optional message content", { nested: { name: "" } }),
+      invalid("imported message content", { imported: { ...validStrings, len: "" } }),
+      valid("imported message", { imported: validStrings }),
+      invalid("message list", { list: [{ name: "" }] }),
+      invalid("message map", { byName: { key: { name: "" } } }),
+      valid("oneof unset", { contact: { case: undefined } }),
+      valid("oneof string", { contact: { case: "phone", value: "123" } }),
+      invalid("oneof string rule", { contact: { case: "phone", value: "12" } }),
+      invalid("oneof message rule", { contact: { case: "person", value: { name: "" } } }),
+      invalid("oneof enum rule", { contact: { case: "color", value: 9 } }),
+      untyped("oneof unknown case", { contact: { case: "fax", value: "123" } }),
+      invalid("required oneof", { requiredChoice: { case: undefined } }),
+      valid("required oneof, other case", { requiredChoice: { case: "b", value: 1 } }),
+      valid("timestamp", { timestamp: { seconds: 1n, nanos: 0 } }),
+      valid("duration", { duration: { seconds: 1n, nanos: 0 } }),
+      valid("field mask", { fieldMask: { paths: ["a"] } }),
+      valid("struct", { struct: { a: 1 } }),
+      valid("wrapper", { wrapped: "ab" }),
+      invalid("wrapper rule", { wrapped: "a" }),
+      valid("wrapper list", { wrappedList: [{ value: 1 }] }),
+    ],
+  },
+  Tree: {
+    desc: TreeSchema,
+    valibot: structureValibot.TreeValibotSchema,
+    zod: structureZod.TreeZodSchema,
+    zodMini: structureZodMini.TreeZodSchema,
+    base: validTree,
+    cases: [
+      valid("base", {}),
+      valid("nested", { children: [{ label: "child", children: [validTree] }] }),
+      invalid("recursive child", {
+        children: [{ label: "child", children: [{ label: "", children: [] }] }],
+      }),
+      {
+        name: "mutually recursive, which protovalidate-es 1.3.0 does not descend into",
+        patch: { leaf: { parent: { label: "", children: [] } } },
+        expect: "invalid",
+        protovalidate: "valid",
+      },
+    ],
+  },
+  Edge: {
+    desc: EdgeSchema,
+    valibot: edgeValibot.EdgeValibotSchema,
+    zod: edgeZod.EdgeZodSchema,
+    zodMini: edgeZodMini.EdgeZodSchema,
+    base: {
+      ignoredList: [],
+      requiredIgnoreZero: "abc",
+      keyed: {},
+      constIn: "a",
+      equalBounds: 5,
+      requiredString: "1",
+      unsignedBig: 0n,
+      signedBig: 0n,
+      ratio: 0.5,
+      ignoreZeroList: [],
+      guid: "123e4567-e89b-02d3-a456-426614174000",
+    },
+    cases: [
+      valid("base", {}),
+      valid("IGNORE_ALWAYS turns off the rules inside a message", { ignored: { name: "" } }),
+      valid("IGNORE_ALWAYS turns off the rules inside listed messages", {
+        ignoredList: [{ name: "" }],
+      }),
+      invalid("IGNORE_IF_ZERO_VALUE does nothing on an optional field", { optionalIgnoreZero: "" }),
+      invalid("required wins over IGNORE_IF_ZERO_VALUE", { requiredIgnoreZero: "" }),
+      invalid("required with IGNORE_IF_ZERO_VALUE keeps the rules", { requiredIgnoreZero: "ab" }),
+      valid("map keys in, one key", { keyed: { a: 1 } }),
+      invalid("map keys in, other key", { keyed: { c: 1 } }),
+      invalid("const and in both apply", { constIn: "b" }),
+      invalid("equal bounds", { equalBounds: 7 }),
+      invalid("required on an int64 string", { requiredString: "0" }),
+      untyped("int64 string that is not a number", { requiredString: "abc" }),
+      untyped("uint64 overflow", { unsignedBig: 2n ** 64n }),
+      untyped("int64 overflow", { signedBig: 2n ** 63n }),
+      invalid("float below the bound", { ratio: 0.05 }),
+      {
+        name: "float at the bound, which protovalidate-es compares without rounding to 32 bits",
+        patch: { ratio: 0.1 },
+        expect: "valid",
+        protovalidate: "invalid",
+      },
+      {
+        name: "IGNORE_IF_ZERO_VALUE on a repeated field leaves its rules out",
+        patch: { ignoreZeroList: ["a"] },
+        expect: "valid",
+        protovalidate: "invalid",
+      },
+      invalid("IGNORE_IF_ZERO_VALUE does nothing on a oneof member", {
+        choice: { case: "text", value: "" },
+      }),
+      invalid("nested message with a clashing name", { nestedTwin: { nested: "" } }),
+      invalid("top-level message with a clashing name", { topLevelTwin: { topLevel: "" } }),
+      invalid("uuid", { guid: "x" }),
+    ],
+  },
+};
+
+const validator = createValidator();
+
+const verdict = (success: boolean): Verdict => (success ? "valid" : "invalid");
+
+for (const [message, suite] of Object.entries(suites)) {
+  for (const { name, patch, expect, valibot = expect, protovalidate = expect } of suite.cases) {
+    const value = { ...suite.base, ...patch };
+
+    test(`${message}: ${name}`, () => {
+      assert.equal(verdict(v.safeParse(suite.valibot, value).success), valibot, "valibot");
+      assert.equal(verdict(suite.zod.safeParse(value).success), expect, "zod");
+      assert.equal(verdict(suite.zodMini.safeParse(value).success), expect, "zod/mini");
+      if (protovalidate !== "untyped") {
+        const result = validator.validate(suite.desc, create(suite.desc, value));
+        assert.equal(verdict(result.kind === "valid"), protovalidate, "protovalidate");
+      }
+    });
+  }
+}
+
+test("issue paths point at the failing field", () => {
+  const value = {
+    ...suites.Structure?.base,
+    list: [{ name: "a" }, { name: "" }],
+    contact: { case: "phone", value: "12" },
+  };
+  const valibot = v.safeParse(structureValibot.StructureValibotSchema, value);
+  assert.deepEqual(
+    valibot.issues?.map((issue) => v.getDotPath(issue)),
+    ["list.1.name", "contact.value"],
+  );
+  const zod = structureZod.StructureZodSchema.safeParse(value);
+  assert.deepEqual(
+    zod.error?.issues.map((issue) => issue.path.join(".")),
+    ["list.1.name", "contact.value"],
+  );
+});
+
+test("a validated value creates a message", () => {
+  const parsed = v.parse(rulesValibot.StringsValibotSchema, validStrings);
+  assert.equal(create(StringsSchema, parsed).minMax, "ab");
+});
+
+type Assignable<Output, Init> = [Output] extends [Init] ? true : false;
+
+/** Each generated schema outputs a value that `create()` accepts. A `false` entry fails the type check. */
+export type OutputsAreInitShapes = [
+  Assignable<
+    v.InferOutput<typeof rulesValibot.StringsValibotSchema>,
+    MessageInitShape<typeof StringsSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof rulesValibot.NumbersValibotSchema>,
+    MessageInitShape<typeof NumbersSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof rulesValibot.CollectionsValibotSchema>,
+    MessageInitShape<typeof CollectionsSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof structureValibot.StructureValibotSchema>,
+    MessageInitShape<typeof StructureSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof structureValibot.TreeValibotSchema>,
+    MessageInitShape<typeof TreeSchema>
+  >,
+  Assignable<z.infer<typeof rulesZod.StringsZodSchema>, MessageInitShape<typeof StringsSchema>>,
+  Assignable<z.infer<typeof rulesZod.NumbersZodSchema>, MessageInitShape<typeof NumbersSchema>>,
+  Assignable<
+    z.infer<typeof rulesZod.CollectionsZodSchema>,
+    MessageInitShape<typeof CollectionsSchema>
+  >,
+  Assignable<
+    z.infer<typeof structureZod.StructureZodSchema>,
+    MessageInitShape<typeof StructureSchema>
+  >,
+  Assignable<z.infer<typeof structureZod.TreeZodSchema>, MessageInitShape<typeof TreeSchema>>,
+  Assignable<
+    zm.infer<typeof rulesZodMini.StringsZodSchema>,
+    MessageInitShape<typeof StringsSchema>
+  >,
+  Assignable<
+    zm.infer<typeof rulesZodMini.NumbersZodSchema>,
+    MessageInitShape<typeof NumbersSchema>
+  >,
+  Assignable<
+    zm.infer<typeof rulesZodMini.CollectionsZodSchema>,
+    MessageInitShape<typeof CollectionsSchema>
+  >,
+  Assignable<
+    zm.infer<typeof structureZodMini.StructureZodSchema>,
+    MessageInitShape<typeof StructureSchema>
+  >,
+  Assignable<zm.infer<typeof structureZodMini.TreeZodSchema>, MessageInitShape<typeof TreeSchema>>,
+  Assignable<
+    v.InferOutput<typeof edgeValibot.EdgeValibotSchema>,
+    MessageInitShape<typeof EdgeSchema>
+  >,
+  Assignable<z.infer<typeof edgeZod.EdgeZodSchema>, MessageInitShape<typeof EdgeSchema>>,
+  Assignable<zm.infer<typeof edgeZodMini.EdgeZodSchema>, MessageInitShape<typeof EdgeSchema>>,
+] extends true[]
+  ? true
+  : never;
+
+export const outputsAreInitShapes: OutputsAreInitShapes = true;

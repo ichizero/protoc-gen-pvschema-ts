@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package pvschema.test.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "pvschema/test/v1/rules.proto";
+
+message Structure {
+  message Nested {
+    string name = 1 [(buf.validate.field).string.min_len = 1];
+  }
+
+  Nested nested = 1;
+  Nested required_nested = 2 [(buf.validate.field).required = true];
+  Strings imported = 3;
+  repeated Nested list = 4;
+  map<string, Nested> by_name = 5;
+
+  oneof contact {
+    string phone = 6 [(buf.validate.field).string.min_len = 3];
+    Nested person = 7;
+    Color color = 8 [(buf.validate.field).enum.defined_only = true];
+  }
+
+  oneof required_choice {
+    option (buf.validate.oneof).required = true;
+
+    string a = 9;
+    int32 b = 10;
+  }
+
+  google.protobuf.Timestamp timestamp = 11;
+  google.protobuf.Duration duration = 12;
+  google.protobuf.FieldMask field_mask = 13;
+  google.protobuf.Struct struct = 14;
+  google.protobuf.StringValue wrapped = 15 [(buf.validate.field).string.min_len = 2];
+  repeated google.protobuf.Int32Value wrapped_list = 16;
+}
+
+message Tree {
+  string label = 1 [(buf.validate.field).string.min_len = 1];
+  repeated Tree children = 2;
+  Leaf leaf = 3;
+}
+
+message Leaf {
+  Tree parent = 1;
+}
+
+message Empty {}

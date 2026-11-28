@@ -1,0 +1,11 @@
+version: v2
+clean: true
+inputs:
+  - directory: unsupported
+plugins:
+  - local: [node, ../src/main.ts]
+    out: gen/unsupported
+    opt:
+      - target=ts
+      - lib=valibot
+      - import_extension=ts

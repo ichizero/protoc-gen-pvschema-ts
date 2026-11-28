@@ -3,7 +3,7 @@
 `protoc-gen-pvschema-ts` is a protoc plugin. It reads [protovalidate](https://protovalidate.com/) rules from `.proto` files and generates Valibot or Zod schemas.
 The generated schemas are for form validation in a frontend. CEL rules are out of scope.
 
-This document records the motivation, the prototype results, the design decisions, and the implementation order.
+This document records the motivation, the prototype results, the design decisions, and the implementation status.
 
 ## Motivation
 
@@ -48,21 +48,21 @@ A schema validates the init shape of protobuf-es. It does not validate the proto
 The expected flow is to validate the form values, pass the result to `create(XxxSchema, value)`, and call the RPC.
 The type mapping follows `protoc-gen-es`.
 
-| proto                                   | Validated value                                                |
-| --------------------------------------- | -------------------------------------------------------------- |
-| `string`                                | `string`                                                       |
-| `int32` and other 32-bit integers       | integer `number` within the range                              |
-| `int64` and other 64-bit integers       | `bigint`, or `string` for a field with `jstype = JS_STRING`    |
-| `float`, `double`                       | `number`                                                       |
-| `bool`                                  | `boolean`                                                      |
-| `bytes`                                 | `Uint8Array`                                                   |
-| enum                                    | `number`, or a union of the defined values with `defined_only` |
-| message                                 | nested schema, and the field is optional                       |
-| `repeated`                              | array                                                          |
-| `map`                                   | record                                                         |
-| `oneof`                                 | union of `{ case: "name", value }` and `{ case: undefined }`   |
-| `google.protobuf.Timestamp`, `Duration` | `{ seconds: bigint, nanos: number }`                           |
-| wrapper types such as `StringValue`     | the wrapped type, and the field is optional                    |
+| proto                                   | Validated value                                                                                      |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `string`                                | `string`                                                                                             |
+| `int32` and other 32-bit integers       | integer `number` within the range                                                                    |
+| `int64` and other 64-bit integers       | `bigint`, or `string` for a field with `jstype = JS_STRING`                                          |
+| `float`, `double`                       | `number`                                                                                             |
+| `bool`                                  | `boolean`                                                                                            |
+| `bytes`                                 | `Uint8Array`                                                                                         |
+| enum                                    | `number`, or a union of the defined values with `defined_only`                                       |
+| message                                 | nested schema, and the field is optional                                                             |
+| `repeated`                              | array                                                                                                |
+| `map`                                   | record                                                                                               |
+| `oneof`                                 | union of `{ case: "name", value }` and `{ case: undefined }`                                         |
+| `google.protobuf.Timestamp`, `Duration` | `{ seconds: bigint, nanos: number }`                                                                 |
+| wrapper types such as `StringValue`     | the wrapped type, and the field is optional. Inside `repeated`, `map`, and `oneof` it is `{ value }` |
 
 A scalar field without `optional` is a required key. protovalidate evaluates the rules of a field without presence even when the value is zero.
 To validate only part of a message, use `v.pick` or `.pick` in the application.
@@ -72,7 +72,8 @@ To validate only part of a message, use `v.pick` or `.pick` in the application.
 - The plugin writes one file per `.proto` file. The file name is `xxx_valibot.ts` for `lib=valibot`, and `xxx_zod.ts` for `lib=zod` and `lib=zod-mini`.
 - The export names are `CreateUserRequestValibotSchema` and `CreateUserRequestZodSchema`. `protoc-gen-es` uses `CreateUserRequestSchema` for the descriptor, so the plugin does not use that name.
 - A generated file imports only `valibot` or `zod`, and other generated schema files. There is no runtime package.
-- A recursive message uses `v.lazy` and `z.lazy`.
+- A reference that closes a cycle between messages uses `v.lazy` and `z.lazy`.
+- A `oneof` without `required` defaults to `{ case: undefined }`, so the output always has the key.
 
 ### One plugin, with the library as an option
 
@@ -89,50 +90,33 @@ descriptors and buf.validate options
 
 The IR is the central data structure. An emitter reads only the IR. Protobuf descriptors do not go past the stage that builds the IR.
 
-```ts
-type SchemaNode =
-  | { kind: "string"; checks: StringCheck[] }
-  | { kind: "number"; numeric: "int32" | "uint32" | "float" | "double"; checks: NumberCheck[] }
-  | { kind: "bigint"; numeric: "int64" | "uint64"; checks: BigintCheck[] }
-  | { kind: "boolean"; const?: boolean }
-  | { kind: "bytes"; checks: BytesCheck[] }
-  | { kind: "enum"; values: number[] | undefined; checks: EnumCheck[] }
-  | { kind: "ref"; message: MessageRef }
-  | { kind: "array"; item: SchemaNode; checks: ArrayCheck[] }
-  | { kind: "record"; key: SchemaNode; value: SchemaNode; checks: RecordCheck[] }
-  | { kind: "oneof"; cases: { name: string; value: SchemaNode }[]; required: boolean };
-
-type FieldNode = { name: string; schema: SchemaNode; presence: "required" | "optional" };
-type MessageNode = { name: string; fields: FieldNode[] };
-```
-
-A check such as `StringCheck` is a discriminated union, for example `{ kind: "minLength"; value: number }`.
-The stage that builds the IR reports an unsupported rule as a diagnostic. An emitter never receives an unsupported check.
+`src/ir.ts` defines the IR. A `Schema` node is a discriminated union of the value kinds, such as `string`, `number`, `literals`, `message`, `array`, and `record`. A node carries a list of `Check` values, for example `{ kind: "minLength"; value: number }`.
+The stage that builds the IR collects each unsupported rule in `FileNode.unsupported`. An emitter never receives an unsupported check.
 
 ### Rule mapping
 
 The plugin uses a standard action of the library whenever one exists. A standard action has an issue type, so message replacement and i18n work.
 The plugin uses `v.check` and `z.refine` only for a rule that has no standard action.
 
-| Rule                                          | Valibot                                                                                 | Zod                                    |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------- |
-| `string.min_len`, `max_len`, `len`            | `minLength`, `maxLength`, `length`                                                      | `minLength`, `maxLength`, `length`     |
-| `string.min_bytes`, `max_bytes`               | `minBytes`, `maxBytes`                                                                  | `refine`                               |
-| `string.pattern`                              | `regex`                                                                                 | `regex`                                |
-| `string.prefix`, `suffix`, `contains`         | `startsWith`, `endsWith`, `includes`                                                    | `startsWith`, `endsWith`, `includes`   |
-| `string.not_contains`                         | `excludes`                                                                              | `refine`                               |
-| `string.email`, `uuid`, `uri`, `ipv4`, `ipv6` | `email`, `uuid`, `url`, `ipv4`, `ipv6`                                                  | `email`, `uuid`, `url`, `ipv4`, `ipv6` |
-| numeric `gt`, `gte`, `lt`, `lte`              | `gtValue`, `minValue`, `ltValue`, `maxValue`                                            | `gt`, `gte`, `lt`, `lte`               |
-| `const`, `in`, `not_in`                       | `literal`, `picklist`, `notValues`                                                      | `literal`, `refine`                    |
-| `float.finite`                                | `finite`                                                                                | `refine`                               |
-| `enum.defined_only`                           | `picklist`                                                                              | `literal`                              |
-| `repeated.min_items`, `max_items`             | `minLength`, `maxLength`                                                                | `minLength`, `maxLength`               |
-| `repeated.unique`                             | `check`                                                                                 | `refine`                               |
-| `repeated.items`, `map.keys`, `map.values`    | applied to the element schema                                                           | applied to the element schema          |
-| `map.min_pairs`, `max_pairs`                  | `minEntries`, `maxEntries`                                                              | `refine`                               |
-| `required`                                    | the key is required, and a scalar rejects the zero value                                | same                                   |
-| `ignore`                                      | `IGNORE_ALWAYS` emits no rules, and `IGNORE_IF_ZERO_VALUE` accepts the zero value first | same                                   |
-| `(buf.validate.oneof).required`               | `{ case: undefined }` is removed from the union                                         | same                                   |
+| Rule                                          | Valibot                                                                                                                                                | Zod                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `string.min_len`, `max_len`, `len`            | `minLength`, `maxLength`, `length`                                                                                                                     | `minLength`, `maxLength`, `length`                            |
+| `string.min_bytes`, `max_bytes`               | `minBytes`, `maxBytes`                                                                                                                                 | `refine`                                                      |
+| `string.pattern`                              | `regex`                                                                                                                                                | `regex`                                                       |
+| `string.prefix`, `suffix`, `contains`         | `startsWith`, `endsWith`, `includes`                                                                                                                   | `startsWith`, `endsWith`, `includes`                          |
+| `string.not_contains`                         | `excludes`                                                                                                                                             | `refine`                                                      |
+| `string.email`, `uuid`, `uri`, `ipv4`, `ipv6` | `email`, `uuid`, `url`, `ipv4`, `ipv6`                                                                                                                 | `email`, `uuid`, `url`, `ipv4`, `ipv6`                        |
+| numeric `gt`, `gte`, `lt`, `lte`              | `gtValue`, `minValue`, `ltValue`, `maxValue`                                                                                                           | `gt`, `gte`, `lt`, `lte`                                      |
+| `const`, `in`, `not_in`                       | `literal`, `picklist`, `notValues`                                                                                                                     | `literal`, `refine`                                           |
+| `float.finite`                                | `finite`                                                                                                                                               | nothing, because `z.number()` already rejects infinite values |
+| `enum.defined_only`                           | `picklist`                                                                                                                                             | `literal`                                                     |
+| `repeated.min_items`, `max_items`             | `minLength`, `maxLength`                                                                                                                               | `minLength`, `maxLength`                                      |
+| `repeated.unique`                             | `check`                                                                                                                                                | `refine`                                                      |
+| `repeated.items`, `map.keys`, `map.values`    | applied to the element schema                                                                                                                          | applied to the element schema                                 |
+| `map.min_pairs`, `max_pairs`                  | `minEntries`, `maxEntries`                                                                                                                             | `refine`                                                      |
+| `required`                                    | the key is required, and a scalar rejects the zero value                                                                                               | same                                                          |
+| `ignore`                                      | `IGNORE_ALWAYS` emits no rules, and a message field accepts any value. `IGNORE_IF_ZERO_VALUE` accepts the zero value first on a field without presence | same                                                          |
+| `(buf.validate.oneof).required`               | `{ case: undefined }` is removed from the union                                                                                                        | same                                                          |
 
 The prototype ran these rules: `min_len`, `max_len`, `pattern`, `email`, `gte`, `lt`, `not_in` with `defined_only`, `max_items`, `unique`, and `max_pairs`.
 For the other rows, the prototype confirmed only that the functions exist.
@@ -142,8 +126,13 @@ For the other rows, the prototype confirmed only that the functions exist.
 Frontend validation helps the user while they type. The server runs protovalidate and makes the final decision.
 For that reason, the plugin accepts the following differences, and the README documents them.
 
-- **String length.** `min_len` in protovalidate counts Unicode code points. `minLength` in Valibot and Zod counts UTF-16 code units. The counts differ for characters such as emoji. The client is stricter for `max_len` and looser for `min_len`.
-- **Regular expressions.** protovalidate uses RE2 syntax. The generated code uses the JavaScript `RegExp`. During generation, the plugin compiles each pattern with `new RegExp(pattern, "u")` and reports a diagnostic on failure.
+- **String length in Valibot.** `min_len` in protovalidate counts Unicode code points, and so does Zod. `minLength` in Valibot counts UTF-16 code units. The counts differ for characters such as emoji. The Valibot schema is stricter for `max_len` and looser for `min_len`.
+- **Regular expressions.** protovalidate uses RE2 syntax. The generated code uses the JavaScript `RegExp`. During generation, the plugin compiles each pattern with `new RegExp(pattern, "u")` and reports a diagnostic on failure. The check uses the Node.js version that runs the plugin, so a pattern with newer syntax, such as `(?i:...)`, passes on Node 26 and fails to load in a browser that lacks it.
+- **`NaN` and infinite numbers.** Valibot and Zod reject `NaN` for every `float` and `double` field. `z.number()` also rejects `Infinity`, so the `finite` rule adds nothing in Zod. protovalidate accepts both values unless a rule excludes them.
+- **`float` bounds.** A `float` rule value is a 32-bit float, so `gte: 0.1` reads back as 0.10000000149011612. The plugin emits the shortest decimal that rounds to the same 32-bit float, here `0.1`, so the value the user types passes as it does on the server.
+- **`IGNORE_IF_ZERO_VALUE` on `bytes`, `repeated`, and `map` fields.** The plugin leaves out the rules of the field and reports the rule as unsupported.
+- **64-bit integers with `jstype = JS_STRING`.** The schema checks that the string is a decimal integer. It does not check the 64-bit range or numeric rules.
+- **Mutually recursive messages.** `@bufbuild/protovalidate` 1.3.0 does not validate a message that it reaches again through another message, for example `Tree.leaf.parent`. The generated schemas validate it.
 - **Definitions of `email` and `uri`.** The generated code follows the implementation of the library. Edge cases differ from the protovalidate definitions.
 
 ### Unsupported rules
@@ -152,9 +141,9 @@ For that reason, the plugin accepts the following differences, and the README do
 - The first version excludes the time rules of `Timestamp`, such as `gt_now` and `within`, and the rules of `Any` and `FieldMask`.
 - The first version excludes well-known string rules that have no standard action in both libraries, such as `hostname`, `address`, and `ip_prefix`.
 
-When the plugin finds an unsupported rule, generation fails by default, and the error names the field and the rule.
-A client that drops a check without notice gives the user no way to find out.
-With `unsupported=skip`, the plugin skips the rule and leaves a comment in the generated file.
+When the plugin finds an unsupported rule, it leaves the rule out and writes a comment at the top of the generated file.
+The plugin covers the rules that map to a schema library. An application that needs CEL in the browser uses `@bufbuild/protovalidate`.
+With `unsupported=error`, generation fails, and the error names each field and rule.
 
 ## Repository layout
 
@@ -176,22 +165,23 @@ With `unsupported=skip`, the plugin skips the rule and leaves a comment in the g
 - **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use `node --test`, with no bundler and no test runner. `tsc` writes the published JavaScript to `dist`.
 - **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
 
-### Planned directories
+### Package layout
 
 ```text
 packages/protoc-gen-pvschema-ts/
 ├── src/
-│   ├── plugin.ts        protoplugin entry point
+│   ├── main.ts          runs the plugin
+│   ├── plugin.ts        protoplugin entry point, writes the files
 │   ├── options.ts       plugin option parsing
-│   ├── ir.ts            SchemaNode types
+│   ├── ir.ts            IR types
 │   ├── build-ir.ts      builds the IR from descriptors and rules
+│   ├── emitter.ts       emitter interface and shared helpers
 │   ├── emit-valibot.ts
 │   └── emit-zod.ts
 └── testdata/
-    ├── proto/           one fixture per rule group
+    ├── proto/           fixtures with supported rules
+    ├── unsupported/     a fixture with unsupported rules
     └── gen/             generated output, committed
-examples/
-└── react-hook-form/     Vite and React, with a Valibot form and a Zod form
 ```
 
 ## Tests
@@ -205,7 +195,7 @@ examples/
 `.github/workflows/ci.yml` has two jobs.
 
 - `check` runs the format check, the linter, the type check, the build, and the tests on Node 26.
-- `plugin-runtime` builds the binary on Node 26 and starts it on Node 22 and Node 24.
+- `plugin-runtime` builds the binary on Node 26, generates the fixtures with it on Node 22 and Node 24, and compares the result with the committed output.
 
 Actions are pinned to commit SHAs. The only permission is `contents: read`.
 A release workflow comes later, when there is something to publish.
@@ -220,19 +210,15 @@ A release workflow comes later, when there is something to publish.
 - Japanese error messages with `@valibot/i18n` and `z.config(z.locales.ja())`.
 - A call to a Connect client with the validated value passed to `create()`.
 
-## Implementation order
+## Implementation status
 
-Each step is one pull request that can be verified alone.
+The plugin generates Valibot, Zod, and `zod/mini` schemas for the rules in "Rule mapping", and reports unsupported rules.
+These steps remain.
 
-1. Fixture setup. Add `testdata/proto`, `buf.yaml`, a regeneration script, and the diff check in CI.
-2. The IR and the Valibot emitter. Emit types only for scalars, enums, messages, `repeated`, `map`, `oneof`, and presence. The plugin does not read rules yet. The type check passes.
-3. Rule mapping. Add string, numeric, enum, `repeated`, `map`, `required`, and `ignore` rules. Add the behavior table and the comparison with protovalidate.
-4. The Zod emitter. Add `lib=zod` and `lib=zod-mini`. Reuse the table from step 3.
-5. Well-known types and diagnostics for unsupported rules. Add `unsupported=skip`.
-6. `examples/react-hook-form`.
-7. Publishing to npm and the release workflow.
+1. `examples/react-hook-form`.
+2. Publishing to npm and the release workflow.
 
 ## Open questions
 
-- **Input types for forms.** It is undecided whether the plugin emits schemas that convert an `<input>` string to `number` or `bigint` (`v.pipe(v.string(), v.transform(...))`). The first version does not emit them. The example will show how much conversion code an application needs.
-- **Access to the BSR.** The fixtures depend on `buf.build/bufbuild/protovalidate`. The Claude Code cloud environment does not allow connections to `buf.build`, so the host must be added to the environment allowlist before step 1. GitHub Actions needs no extra setup.
+- **Input types for forms.** It is undecided whether the plugin emits schemas that convert an `<input>` string to `number` or `bigint` (`v.pipe(v.string(), v.transform(...))`). The plugin does not emit them. The example will show how much conversion code an application needs.
+- **Recursive messages.** A reference that closes a cycle uses `v.lazy` or `z.lazy` with an `any` output type, so the type of that field is not checked.

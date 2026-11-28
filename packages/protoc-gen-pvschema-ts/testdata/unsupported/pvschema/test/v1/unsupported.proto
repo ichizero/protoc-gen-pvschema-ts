@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package pvschema.test.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+message Unsupported {
+  option (buf.validate.message).cel = {
+    id: "unsupported.either"
+    message: "name or host must be set"
+    expression: "this.name != '' || this.host != ''"
+  };
+
+  string name = 1 [(buf.validate.field).cel = {
+    id: "unsupported.name"
+    message: "name must not be root"
+    expression: "this != 'root'"
+  }];
+  string host = 2 [(buf.validate.field).string.hostname = true];
+  google.protobuf.Timestamp at = 3 [(buf.validate.field).timestamp.lt_now = true];
+  string re2_only = 4 [(buf.validate.field).string.pattern = "(?i)abc"];
+  int32 outside = 5 [(buf.validate.field).int32 = {
+    gt: 10
+    lt: 0
+  }];
+  string supported = 6 [(buf.validate.field).string.min_len = 1];
+  string multiline_pattern = 7 [(buf.validate.field).string.pattern = "(\nfoo"];
+  repeated bytes unique_bytes = 8 [(buf.validate.field).repeated.unique = true];
+}
