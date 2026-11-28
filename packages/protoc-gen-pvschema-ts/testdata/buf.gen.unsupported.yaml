@@ -8,5 +8,4 @@ plugins:
     opt:
       - target=ts
       - lib=valibot
-      - unsupported=skip
       - import_extension=ts

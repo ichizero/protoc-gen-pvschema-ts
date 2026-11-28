@@ -59,7 +59,7 @@ function failOnUnsupported(nodes: FileNode[]): void {
   );
   if (lines.length > 0) {
     throw new Error(
-      `unsupported protovalidate rules:\n${lines.join("\n")}\nSet the plugin option unsupported=skip to generate schemas without these rules.`,
+      `unsupported protovalidate rules:\n${lines.join("\n")}\nRemove the plugin option unsupported=error to generate schemas without these rules.`,
     );
   }
 }

@@ -64,10 +64,12 @@ export const CreateUserRequestZodSchema = z.object({
 | Option        | Values                       | Default  | Description                                                                  |
 | ------------- | ---------------------------- | -------- | ---------------------------------------------------------------------------- |
 | `lib`         | `valibot`, `zod`, `zod-mini` | required | The schema library to generate for.                                          |
-| `unsupported` | `error`, `skip`              | `error`  | What to do with a rule that the plugin cannot translate, such as a CEL rule. |
+| `unsupported` | `skip`, `error`              | `skip`   | What to do with a rule that the plugin cannot translate, such as a CEL rule. |
 
+With `unsupported=skip`, the plugin leaves the rule out and writes a comment at the top of the generated file.
 With `unsupported=error`, generation fails and lists each unsupported rule.
-With `unsupported=skip`, the plugin leaves the rule out and writes a comment in the generated file.
+
+To validate CEL rules in the browser, use [`@bufbuild/protovalidate`](https://github.com/bufbuild/protovalidate-es).
 
 The plugin also accepts the standard options of protobuf-es plugins, such as `target` and `import_extension`.
 

@@ -138,9 +138,9 @@ For that reason, the plugin accepts the following differences, and the README do
 - The first version excludes the time rules of `Timestamp`, such as `gt_now` and `within`, and the rules of `Any` and `FieldMask`.
 - The first version excludes well-known string rules that have no standard action in both libraries, such as `hostname`, `address`, and `ip_prefix`.
 
-When the plugin finds an unsupported rule, generation fails by default, and the error names the field and the rule.
-A client that drops a check without notice gives the user no way to find out.
-With `unsupported=skip`, the plugin skips the rule and leaves a comment in the generated file.
+When the plugin finds an unsupported rule, it leaves the rule out and writes a comment at the top of the generated file.
+The plugin covers the rules that map to a schema library. An application that needs CEL in the browser uses `@bufbuild/protovalidate`.
+With `unsupported=error`, generation fails, and the error names each field and rule.
 
 ## Repository layout
 

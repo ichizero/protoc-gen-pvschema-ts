@@ -2,7 +2,7 @@ export const libs = ["valibot", "zod", "zod-mini"] as const;
 
 export type Lib = (typeof libs)[number];
 
-export const unsupportedModes = ["error", "skip"] as const;
+export const unsupportedModes = ["skip", "error"] as const;
 
 export type UnsupportedMode = (typeof unsupportedModes)[number];
 
@@ -21,7 +21,7 @@ function oneOf<const T extends string>(key: string, value: string, allowed: read
 
 export function parseOptions(raw: readonly { key: string; value: string }[]): Options {
   let lib: Lib | undefined;
-  let unsupported: UnsupportedMode = "error";
+  let unsupported: UnsupportedMode = "skip";
   for (const { key, value } of raw) {
     if (key === "lib") {
       lib = oneOf(key, value, libs);

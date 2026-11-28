@@ -7,12 +7,14 @@ import { test } from "node:test";
 
 const testdata = join(import.meta.dirname, "../testdata");
 
-test("unsupported rules fail the generation by default", () => {
+test("unsupported=error fails the generation and lists each rule", () => {
   const out = mkdtempSync(join(tmpdir(), "pvschema-"));
   const template = {
     version: "v2",
     inputs: [{ directory: "unsupported" }],
-    plugins: [{ local: ["node", "../src/main.ts"], out, opt: ["lib=valibot"] }],
+    plugins: [
+      { local: ["node", "../src/main.ts"], out, opt: ["lib=valibot", "unsupported=error"] },
+    ],
   };
   const result = spawnSync("buf", ["generate", "--template", JSON.stringify(template)], {
     cwd: testdata,
@@ -28,7 +30,6 @@ test("unsupported rules fail the generation by default", () => {
     "pvschema.test.v1.Unsupported.at: timestamp rules",
     "pvschema.test.v1.Unsupported.re2_only: string.pattern",
     "pvschema.test.v1.Unsupported.outside: int32 exclusive range",
-    "unsupported=skip",
   ]) {
     assert.ok(result.stderr.includes(line), `stderr lacks "${line}":\n${result.stderr}`);
   }
