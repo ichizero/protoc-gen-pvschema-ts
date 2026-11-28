@@ -34,7 +34,7 @@ function generateTs(schema: Schema<Options>): void {
     generated.preamble(file);
     generated.print(emitter.importLine);
     for (const { target, rule } of node.unsupported) {
-      generated.print(`// Skipped unsupported rule on ${target}: ${rule}`);
+      generated.print(`// Skipped unsupported rule on ${target}: ${rule.replaceAll(/\s+/gu, " ")}`);
     }
     for (const message of node.messages) {
       generated.print();

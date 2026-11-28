@@ -20,6 +20,8 @@ export type Schema =
   | { kind: "string"; checks: Check[] }
   | { kind: "number"; type: "int32" | "uint32" | "float"; checks: Check[] }
   | { kind: "bigint"; type: "int64" | "uint64"; checks: Check[] }
+  /** A 64-bit integer field with `jstype = JS_STRING`, which protobuf-es represents as a decimal string. */
+  | { kind: "integerString"; unsigned: boolean; checks: Check[] }
   | { kind: "boolean" }
   | { kind: "bytes"; checks: Check[] }
   | { kind: "literals"; values: Literal[]; checks: Check[] }

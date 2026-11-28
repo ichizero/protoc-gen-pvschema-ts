@@ -1,5 +1,12 @@
 import type { Printable } from "@bufbuild/protoplugin";
-import { type Emitter, literal, literals, regExp, type ResolveRef } from "./emitter.ts";
+import {
+  type Emitter,
+  integerPattern,
+  literal,
+  literals,
+  regExp,
+  type ResolveRef,
+} from "./emitter.ts";
 import type { Check, Member, Schema } from "./ir.ts";
 
 /**
@@ -62,6 +69,8 @@ function schema(node: Schema, resolve: ResolveRef): Printable {
       return withChecks(numbers[node.type], node.checks);
     case "bigint":
       return withChecks(node.type === "int64" ? "z.int64()" : "z.uint64()", node.checks);
+    case "integerString":
+      return withChecks(`z.string().check(z.regex(${integerPattern(node.unsigned)}))`, node.checks);
     case "boolean":
       return "z.boolean()";
     case "bytes":
@@ -86,7 +95,13 @@ function schema(node: Schema, resolve: ResolveRef): Printable {
       return withChecks(["z.array(", schema(node.item, resolve), ")"], node.checks);
     case "record":
       return withChecks(
-        ["z.record(", schema(node.key, resolve), ", ", schema(node.value, resolve), ")"],
+        [
+          node.key.kind === "literals" ? "z.partialRecord(" : "z.record(",
+          schema(node.key, resolve),
+          ", ",
+          schema(node.value, resolve),
+          ")",
+        ],
         node.checks,
       );
     case "zeroOr":
@@ -110,7 +125,7 @@ const wellKnown = {
 
 const formats = {
   email: "z.email()",
-  uuid: "z.uuid()",
+  uuid: "z.guid()",
   uri: "z.url()",
   ipv4: "z.ipv4()",
   ipv6: "z.ipv6()",

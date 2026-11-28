@@ -30,6 +30,8 @@ test("unsupported=error fails the generation and lists each rule", () => {
     "pvschema.test.v1.Unsupported.at: timestamp rules",
     "pvschema.test.v1.Unsupported.re2_only: string.pattern",
     "pvschema.test.v1.Unsupported.outside: int32 exclusive range",
+    "pvschema.test.v1.Unsupported.multiline_pattern: string.pattern",
+    "pvschema.test.v1.Unsupported.unique_bytes: repeated.unique on bytes",
   ]) {
     assert.ok(result.stderr.includes(line), `stderr lacks "${line}":\n${result.stderr}`);
   }

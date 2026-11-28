@@ -10,7 +10,7 @@ export const StringsZodSchema = z.object({
   pattern: z.string().check(z.regex(new RegExp("^[a-z]+/[0-9]+$", "u"))),
   affixes: z.string().check(z.startsWith("pre"), z.endsWith("fix"), z.includes("-"), z.refine((value) => !value.includes("x-"))),
   email: z.string().check(z.email()),
-  uuid: z.string().check(z.uuid()),
+  uuid: z.string().check(z.guid()),
   uri: z.string().check(z.url()),
   ipv4: z.string().check(z.ipv4()),
   ipv6: z.string().check(z.ipv6()),
@@ -39,7 +39,7 @@ export const NumbersZodSchema = z.object({
   plain: z.int32(),
   mustBeTrue: z.literal(true),
   bytesLen: z.instanceof(Uint8Array).check(z.minLength(1), z.maxLength(2)),
-  asString: z.string(),
+  asString: z.string().check(z.regex(/^-?[0-9]+$/)),
 });
 
 export const CollectionsZodSchema = z.object({

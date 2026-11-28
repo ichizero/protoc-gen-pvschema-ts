@@ -9,6 +9,8 @@ import * as v from "valibot";
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.at: timestamp rules
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.re2_only: string.pattern (not a valid JavaScript regular expression: Invalid regular expression: /(?i)abc/u: Invalid group)
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.outside: int32 exclusive range (the upper bound is not above the lower bound)
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.multiline_pattern: string.pattern (not a valid JavaScript regular expression: Invalid regular expression: /( foo/u: Unterminated group)
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.unique_bytes: repeated.unique on bytes
 
 export const UnsupportedValibotSchema = v.object({
   name: v.string(),
@@ -17,4 +19,6 @@ export const UnsupportedValibotSchema = v.object({
   re2Only: v.string(),
   outside: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)),
   supported: v.pipe(v.string(), v.minLength(1)),
+  multilinePattern: v.string(),
+  uniqueBytes: v.array(v.instance(Uint8Array)),
 });

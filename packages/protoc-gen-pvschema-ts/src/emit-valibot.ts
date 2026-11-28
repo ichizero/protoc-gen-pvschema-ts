@@ -1,5 +1,13 @@
 import type { Printable } from "@bufbuild/protoplugin";
-import { type Emitter, hasCheck, literal, literals, regExp, type ResolveRef } from "./emitter.ts";
+import {
+  type Emitter,
+  hasCheck,
+  integerPattern,
+  literal,
+  literals,
+  regExp,
+  type ResolveRef,
+} from "./emitter.ts";
 import type { Check, Member, Schema } from "./ir.ts";
 
 export const valibotEmitter: Emitter = {
@@ -66,12 +74,21 @@ function schema(node: Schema, resolve: ResolveRef): Printable {
       return pipe("v.number()", ["v.integer()", ...bounds, ...actions]);
     }
     case "bigint": {
-      const unsigned = node.type === "uint64" && !hasCheck(node.checks, "gt", "gte");
-      return pipe("v.bigint()", [
-        ...(unsigned ? ["v.minValue(0n)"] : []),
+      const [min, max] =
+        node.type === "int64"
+          ? ["-9223372036854775808n", "9223372036854775807n"]
+          : ["0n", "18446744073709551615n"];
+      const bounds = [
+        ...(hasCheck(node.checks, "gt", "gte") ? [] : [`v.minValue(${min})`]),
+        ...(hasCheck(node.checks, "lt", "lte") ? [] : [`v.maxValue(${max})`]),
+      ];
+      return pipe("v.bigint()", [...bounds, ...node.checks.map(action)]);
+    }
+    case "integerString":
+      return pipe("v.string()", [
+        `v.regex(${integerPattern(node.unsigned)})`,
         ...node.checks.map(action),
       ]);
-    }
     case "boolean":
       return "v.boolean()";
     case "bytes":

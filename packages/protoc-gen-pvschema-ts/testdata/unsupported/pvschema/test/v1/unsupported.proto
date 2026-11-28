@@ -25,4 +25,6 @@ message Unsupported {
     lt: 0
   }];
   string supported = 6 [(buf.validate.field).string.min_len = 1];
+  string multiline_pattern = 7 [(buf.validate.field).string.pattern = "(\nfoo"];
+  repeated bytes unique_bytes = 8 [(buf.validate.field).repeated.unique = true];
 }

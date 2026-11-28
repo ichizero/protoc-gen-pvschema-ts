@@ -29,7 +29,7 @@ export const NumbersValibotSchema = v.object({
   int32Range: v.pipe(v.number(), v.integer(), v.ltValue(10), v.minValue(1)),
   uint32Exclusive: v.pipe(v.number(), v.integer(), v.maxValue(10), v.gtValue(1)),
   int64Range: v.pipe(v.bigint(), v.maxValue(10n), v.minValue(1n)),
-  uint64Plain: v.pipe(v.bigint(), v.minValue(0n)),
+  uint64Plain: v.pipe(v.bigint(), v.minValue(0n), v.maxValue(18446744073709551615n)),
   doubleRange: v.pipe(v.number(), v.ltValue(1), v.gtValue(0), v.finite()),
   floatPlain: v.number(),
   in: v.picklist([1, 2]),
@@ -39,7 +39,7 @@ export const NumbersValibotSchema = v.object({
   plain: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)),
   mustBeTrue: v.literal(true),
   bytesLen: v.pipe(v.instance(Uint8Array), v.minLength(1), v.maxLength(2)),
-  asString: v.string(),
+  asString: v.pipe(v.string(), v.regex(/^-?[0-9]+$/)),
 });
 
 export const CollectionsValibotSchema = v.object({
@@ -51,5 +51,5 @@ export const CollectionsValibotSchema = v.object({
   in: v.picklist([1, 2]),
   colors: v.array(v.picklist([0, 1, 2, 3])),
   byNumber: v.record(v.string(), v.string()),
-  ids: v.pipe(v.array(v.bigint()), v.check((items) => new Set(items).size === items.length)),
+  ids: v.pipe(v.array(v.pipe(v.bigint(), v.minValue(-9223372036854775808n), v.maxValue(9223372036854775807n))), v.check((items) => new Set(items).size === items.length)),
 });

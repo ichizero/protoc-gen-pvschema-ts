@@ -89,10 +89,38 @@ const wrapperMessages = new Set([
   "google.protobuf.BytesValue",
 ]);
 
+const namesByFile = new WeakMap<DescFile, Map<DescMessage, string>>();
+
+/**
+ * `Foo.Bar` becomes `Foo_Bar`. A later message whose name is already taken gets a `$` suffix,
+ * for example a top-level `Foo_Bar` next to a nested `Foo.Bar`.
+ */
 export function messageName(message: DescMessage): string {
-  const packagePrefix =
-    message.file.proto.package === "" ? 0 : message.file.proto.package.length + 1;
-  return message.typeName.slice(packagePrefix).replaceAll(".", "_");
+  let names = namesByFile.get(message.file);
+  if (names === undefined) {
+    names = new Map();
+    const taken = new Set<string>();
+    const packagePrefix =
+      message.file.proto.package === "" ? 0 : message.file.proto.package.length + 1;
+    const assign = (messages: DescMessage[]): void => {
+      for (const current of messages) {
+        let name = current.typeName.slice(packagePrefix).replaceAll(".", "_");
+        while (taken.has(name)) {
+          name += "$";
+        }
+        taken.add(name);
+        names?.set(current, name);
+        assign(current.nestedMessages);
+      }
+    };
+    assign(message.file.messages);
+    namesByFile.set(message.file, names);
+  }
+  const name = names.get(message);
+  if (name === undefined) {
+    throw new Error(`message ${message.typeName} is not in file ${message.file.name}`);
+  }
+  return name;
 }
 
 export function buildFile(file: DescFile): FileNode {
@@ -157,11 +185,11 @@ function buildMessage(
     const hasPresence = member.presence !== FeatureSet_FieldPresence.IMPLICIT;
     const required =
       rules?.required === true || member.presence === FeatureSet_FieldPresence.LEGACY_REQUIRED;
-    let schema = fieldSchema(member, rules, reference, report);
-    if (rules?.ignore === Ignore.IF_ZERO_VALUE) {
-      schema = ignoreZero(schema, report);
-    } else if (required && !hasPresence) {
+    let schema = fieldSchema(member, rules, isIgnored(member) ? ignoredMessage : reference, report);
+    if (required && !hasPresence) {
       schema = rejectZero(schema);
+    } else if (rules?.ignore === Ignore.IF_ZERO_VALUE && !hasPresence) {
+      schema = ignoreZero(schema, report);
     }
     return { kind: "field", name: member.localName, schema, optional: hasPresence && !required };
   });
@@ -177,10 +205,7 @@ function buildOneof(oneof: DescOneof, reference: Reference, unsupported: Unsuppo
     if (rules?.required === true) {
       report("required on a oneof member");
     }
-    let schema = fieldSchema(field, rules, reference, report);
-    if (rules?.ignore === Ignore.IF_ZERO_VALUE) {
-      schema = ignoreZero(schema, report);
-    }
+    const schema = fieldSchema(field, rules, isIgnored(field) ? ignoredMessage : reference, report);
     return { name: field.localName, schema };
   });
   return { kind: "oneof", name: oneof.localName, cases, required };
@@ -191,6 +216,16 @@ type Report = (rule: string) => void;
 function reporter(field: DescField, unsupported: Unsupported[]): Report {
   return (rule) => unsupported.push({ target: `${field.parent.typeName}.${field.name}`, rule });
 }
+
+function isIgnored(field: DescField): boolean {
+  return (
+    hasOption(field, fieldRulesExtension) &&
+    getOption(field, fieldRulesExtension).ignore === Ignore.ALWAYS
+  );
+}
+
+/** `IGNORE_ALWAYS` also turns off the rules inside the message, so the field accepts any value. */
+const ignoredMessage: Reference = () => ({ kind: "wellKnown", type: "unknown" });
 
 function fieldRules(field: DescField, report: Report): FieldRules | undefined {
   if (!hasOption(field, fieldRulesExtension)) {
@@ -235,6 +270,10 @@ function fieldSchema(
         item = enumSchema(field.enum, items, report);
       } else {
         item = messageSchema(field.message, false, items, reference, report);
+      }
+      if (item.kind === "bytes" && checks.some((check) => check.kind === "unique")) {
+        report("repeated.unique on bytes");
+        return { kind: "array", item, checks: checks.filter((check) => check.kind !== "unique") };
       }
       return { kind: "array", item, checks };
     }
@@ -362,7 +401,7 @@ function baseScalar(type: ScalarType, longAsString: boolean): Scalar {
   const [ruleCase, numeric] = numericRuleCases[type];
   if (numeric === "int64" || numeric === "uint64") {
     const schema: Schema = longAsString
-      ? { kind: "string", checks: [] }
+      ? { kind: "integerString", unsigned: numeric === "uint64", checks: [] }
       : { kind: "bigint", type: numeric, checks: [] };
     return { schema, rules: "number", ruleCase };
   }
@@ -407,7 +446,7 @@ function scalarSchema(
     return { kind: "bytes", checks };
   }
   if (scalar.rules === "number" && typed.case === scalar.ruleCase) {
-    if (scalar.schema.kind === "string") {
+    if (scalar.schema.kind === "integerString") {
       report(`${typed.case} rules on a field with jstype = JS_STRING`);
       return scalar.schema;
     }
@@ -473,9 +512,9 @@ function stringSchema(rules: SetField[], report: Report): Schema {
         report(`string.pattern (not a valid JavaScript regular expression: ${error})`);
       }
     } else if (name === "const") {
-      literals = [value as string];
+      literals = intersect(literals, [value as string]);
     } else if (name === "in") {
-      literals = value as string[];
+      literals = intersect(literals, value as string[]);
     } else if (name === "not_in") {
       checks.push({ kind: "notIn", values: value as string[] });
     } else if (name !== "example" && name !== "strict" && value !== false) {
@@ -496,7 +535,33 @@ function regExpError(source: string): string | undefined {
   }
 }
 
-function numericRules(ruleCase: string, rules: SetField[], report: Report) {
+/**
+ * A `float` rule value is stored as a 32-bit float, so `0.1` reads back as 0.10000000149011612.
+ * The shortest decimal that rounds to the same 32-bit float is what the proto author wrote.
+ */
+function shortestFloat(value: number): number {
+  for (let precision = 1; precision <= 9; precision++) {
+    const candidate = Number(value.toPrecision(precision));
+    if (Math.fround(candidate) === value) {
+      return candidate;
+    }
+  }
+  return value;
+}
+
+function numericRules(ruleCase: string, rawRules: SetField[], report: Report) {
+  const rules =
+    ruleCase === "float"
+      ? rawRules.map(({ name, value }) => ({
+          name,
+          value:
+            typeof value === "number"
+              ? shortestFloat(value)
+              : Array.isArray(value)
+                ? value.map((item: number) => shortestFloat(item))
+                : value,
+        }))
+      : rawRules;
   const checks: Check[] = [];
   let literals: Literal[] | undefined;
   let lower: number | bigint | undefined;
@@ -509,9 +574,9 @@ function numericRules(ruleCase: string, rules: SetField[], report: Report) {
       upper = value as number | bigint;
       checks.push({ kind: name, value: upper });
     } else if (name === "const") {
-      literals = [value as number | bigint];
+      literals = intersect(literals, [value as number | bigint]);
     } else if (name === "in") {
-      literals = value as (number | bigint)[];
+      literals = intersect(literals, value as (number | bigint)[]);
     } else if (name === "not_in") {
       checks.push({ kind: "notIn", values: value as (number | bigint)[] });
     } else if (name === "finite") {
@@ -522,7 +587,7 @@ function numericRules(ruleCase: string, rules: SetField[], report: Report) {
       report(`${ruleCase}.${name}`);
     }
   }
-  if (lower !== undefined && upper !== undefined && upper <= lower) {
+  if (lower !== undefined && upper !== undefined && upper < lower) {
     report(`${ruleCase} exclusive range (the upper bound is not above the lower bound)`);
     return {
       literals,
@@ -571,7 +636,7 @@ function enumSchema(desc: DescEnum, rules: FieldRules | undefined, report: Repor
   return notIn.length === 0 ? open : { ...open, checks: [{ kind: "notIn", values: notIn }] };
 }
 
-function intersect(current: number[] | undefined, values: number[]): number[] {
+function intersect<T extends Literal>(current: T[] | undefined, values: T[]): T[] {
   return current === undefined ? values : current.filter((value) => values.includes(value));
 }
 
@@ -583,6 +648,8 @@ function zeroOf(schema: Schema): Literal | undefined {
       return 0;
     case "bigint":
       return 0n;
+    case "integerString":
+      return "0";
     case "boolean":
       return false;
     case "literals": {
@@ -610,8 +677,10 @@ function ignoreZero(schema: Schema, report: Report): Schema {
   }
   const zero = zeroOf(schema);
   if (zero === undefined) {
-    report("ignore = IGNORE_IF_ZERO_VALUE on a bytes, repeated, or map field");
-    return schema;
+    report(
+      "ignore = IGNORE_IF_ZERO_VALUE on a bytes, repeated, or map field (its rules are left out)",
+    );
+    return "checks" in schema ? { ...schema, checks: [] } : schema;
   }
   return { kind: "zeroOr", zero, schema };
 }
@@ -626,6 +695,8 @@ function rejectZero(schema: Schema): Schema {
       return { ...schema, checks: [...schema.checks, { kind: "notIn", values: [0] }] };
     case "bigint":
       return { ...schema, checks: [...schema.checks, { kind: "notIn", values: [0n] }] };
+    case "integerString":
+      return { ...schema, checks: [...schema.checks, { kind: "notIn", values: ["0"] }] };
     case "boolean":
       return { kind: "literals", values: [true], checks: [] };
     case "literals": {

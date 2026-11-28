@@ -5,16 +5,20 @@ import { createValidator } from "@bufbuild/protovalidate";
 import * as v from "valibot";
 import type * as z from "zod";
 import type * as zm from "zod/mini";
+import { EdgeSchema } from "../testdata/gen/es/pvschema/test/v1/edge_pb.js";
 import {
   CollectionsSchema,
   NumbersSchema,
   StringsSchema,
 } from "../testdata/gen/es/pvschema/test/v1/rules_pb.js";
 import { StructureSchema, TreeSchema } from "../testdata/gen/es/pvschema/test/v1/structure_pb.js";
+import * as edgeValibot from "../testdata/gen/valibot/pvschema/test/v1/edge_valibot.ts";
 import * as rulesValibot from "../testdata/gen/valibot/pvschema/test/v1/rules_valibot.ts";
 import * as structureValibot from "../testdata/gen/valibot/pvschema/test/v1/structure_valibot.ts";
+import * as edgeZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/edge_zod.ts";
 import * as rulesZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/rules_zod.ts";
 import * as structureZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/structure_zod.ts";
+import * as edgeZod from "../testdata/gen/zod/pvschema/test/v1/edge_zod.ts";
 import * as rulesZod from "../testdata/gen/zod/pvschema/test/v1/rules_zod.ts";
 import * as structureZod from "../testdata/gen/zod/pvschema/test/v1/structure_zod.ts";
 
@@ -262,6 +266,62 @@ const suites: Record<string, Suite> = {
       },
     ],
   },
+  Edge: {
+    desc: EdgeSchema,
+    valibot: edgeValibot.EdgeValibotSchema,
+    zod: edgeZod.EdgeZodSchema,
+    zodMini: edgeZodMini.EdgeZodSchema,
+    base: {
+      ignoredList: [],
+      requiredIgnoreZero: "abc",
+      keyed: {},
+      constIn: "a",
+      equalBounds: 5,
+      requiredString: "1",
+      unsignedBig: 0n,
+      signedBig: 0n,
+      ratio: 0.5,
+      ignoreZeroList: [],
+      guid: "123e4567-e89b-02d3-a456-426614174000",
+    },
+    cases: [
+      valid("base", {}),
+      valid("IGNORE_ALWAYS turns off the rules inside a message", { ignored: { name: "" } }),
+      valid("IGNORE_ALWAYS turns off the rules inside listed messages", {
+        ignoredList: [{ name: "" }],
+      }),
+      invalid("IGNORE_IF_ZERO_VALUE does nothing on an optional field", { optionalIgnoreZero: "" }),
+      invalid("required wins over IGNORE_IF_ZERO_VALUE", { requiredIgnoreZero: "" }),
+      invalid("required with IGNORE_IF_ZERO_VALUE keeps the rules", { requiredIgnoreZero: "ab" }),
+      valid("map keys in, one key", { keyed: { a: 1 } }),
+      invalid("map keys in, other key", { keyed: { c: 1 } }),
+      invalid("const and in both apply", { constIn: "b" }),
+      invalid("equal bounds", { equalBounds: 7 }),
+      invalid("required on an int64 string", { requiredString: "0" }),
+      untyped("int64 string that is not a number", { requiredString: "abc" }),
+      untyped("uint64 overflow", { unsignedBig: 2n ** 64n }),
+      untyped("int64 overflow", { signedBig: 2n ** 63n }),
+      invalid("float below the bound", { ratio: 0.05 }),
+      {
+        name: "float at the bound, which protovalidate-es compares without rounding to 32 bits",
+        patch: { ratio: 0.1 },
+        expect: "valid",
+        protovalidate: "invalid",
+      },
+      {
+        name: "IGNORE_IF_ZERO_VALUE on a repeated field leaves its rules out",
+        patch: { ignoreZeroList: ["a"] },
+        expect: "valid",
+        protovalidate: "invalid",
+      },
+      invalid("IGNORE_IF_ZERO_VALUE does nothing on a oneof member", {
+        choice: { case: "text", value: "" },
+      }),
+      invalid("nested message with a clashing name", { nestedTwin: { nested: "" } }),
+      invalid("top-level message with a clashing name", { topLevelTwin: { topLevel: "" } }),
+      invalid("uuid", { guid: "x" }),
+    ],
+  },
 };
 
 const validator = createValidator();
@@ -359,6 +419,12 @@ export type OutputsAreInitShapes = [
     MessageInitShape<typeof StructureSchema>
   >,
   Assignable<zm.infer<typeof structureZodMini.TreeZodSchema>, MessageInitShape<typeof TreeSchema>>,
+  Assignable<
+    v.InferOutput<typeof edgeValibot.EdgeValibotSchema>,
+    MessageInitShape<typeof EdgeSchema>
+  >,
+  Assignable<z.infer<typeof edgeZod.EdgeZodSchema>, MessageInitShape<typeof EdgeSchema>>,
+  Assignable<zm.infer<typeof edgeZodMini.EdgeZodSchema>, MessageInitShape<typeof EdgeSchema>>,
 ] extends true[]
   ? true
   : never;

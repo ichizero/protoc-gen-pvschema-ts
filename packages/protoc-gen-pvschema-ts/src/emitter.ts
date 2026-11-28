@@ -27,6 +27,10 @@ export function regExp(source: string): string {
   return `new RegExp(${JSON.stringify(source)}, "u")`;
 }
 
+export function integerPattern(unsigned: boolean): string {
+  return unsigned ? "/^[0-9]+$/" : "/^-?[0-9]+$/";
+}
+
 export function hasCheck(checks: readonly { kind: string }[], ...kinds: string[]): boolean {
   return checks.some((check) => kinds.includes(check.kind));
 }

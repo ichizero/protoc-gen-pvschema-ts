@@ -80,7 +80,8 @@ Validate on the server with protovalidate as well. The generated schemas differ 
 - `string.min_len`, `max_len`, and `len` count UTF-16 code units in Valibot. protovalidate and Zod count Unicode code points.
 - `string.pattern` uses the JavaScript `RegExp` with the `u` flag, not RE2. A pattern that JavaScript cannot compile is an unsupported rule.
 - `email`, `uri`, and the other formats follow the implementation of the library.
-- A Zod schema rejects `Infinity` for every `float` and `double` field.
+- Valibot and Zod reject `NaN` for every `float` and `double` field. Zod also rejects `Infinity`.
+- The plugin checks each pattern with the Node.js version that runs it. A pattern with newer syntax, such as `(?i:...)`, fails to load in a browser that lacks it.
 
 Read [docs/design.md](docs/design.md) for the type mapping, the rule mapping, and the design decisions.
 
