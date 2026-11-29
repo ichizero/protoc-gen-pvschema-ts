@@ -51,3 +51,27 @@ jobs:
             git tag "$tag"
             git push origin "$tag"
           done
+      # Runs for each published package whose version has a tag and no release yet, so a release
+      # that an earlier run missed is created by the next run.
+      - name: Create the GitHub releases
+        if: steps.changesets.outputs.has-changesets == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pnpm --recursive list --json --depth -1 | node --input-type=module --eval '
+            import { readFileSync } from "node:fs";
+            for (const { name, version, path, private: isPrivate } of JSON.parse(readFileSync(0, "utf8"))) {
+              if (!isPrivate) console.log(`${name} ${version} ${path}`);
+            }
+          ' | while read -r name version path; do
+            tag="$name@$version"
+            if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+              continue
+            fi
+            if gh release view "$tag" > /dev/null 2>&1; then
+              continue
+            fi
+            awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
+              "$path/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          done
