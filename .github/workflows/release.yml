@@ -29,7 +29,9 @@ jobs:
       - id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          version-script: pnpm changeset version
+          # A generated file names the plugin version in its header, so the committed output
+          # changes with the version. The script regenerates it after the bump.
+          version-script: pnpm run version-packages
           pr-title: Release
           commit-message: Release
       # With no changeset left, the versions in the repository are final. pnpm stages each
