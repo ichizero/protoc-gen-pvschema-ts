@@ -1,6 +1,6 @@
 {
   "name": "protoc-gen-pvschema-ts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "protoc plugin that generates Valibot and Zod schemas from protovalidate rules",
   "keywords": [
     "buf",
