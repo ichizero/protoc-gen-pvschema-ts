@@ -2,6 +2,16 @@
   "name": "protoc-gen-pvschema-ts",
   "version": "0.0.0",
   "description": "protoc plugin that generates Valibot and Zod schemas from protovalidate rules",
+  "keywords": [
+    "buf",
+    "protobuf",
+    "protoc-plugin",
+    "protovalidate",
+    "valibot",
+    "validation",
+    "zod"
+  ],
+  "homepage": "https://ichizero.github.io/protoc-gen-pvschema-ts/",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -16,11 +26,16 @@
     "dist"
   ],
   "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run",
-    "generate": "cd testdata && buf generate && buf generate --template buf.gen.unsupported.yaml"
+    "generate": "cd testdata && buf generate && buf generate --template buf.gen.unsupported.yaml",
+    "prepack": "pnpm run build"
   },
   "dependencies": {
     "@bufbuild/protobuf": "catalog:",
@@ -38,6 +53,6 @@
     "zod": "catalog:"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   }
 }

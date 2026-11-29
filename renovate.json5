@@ -1,0 +1,30 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "helpers:pinGitHubActionDigests", "schedule:weekly"],
+  timezone: "Asia/Tokyo",
+  // Wait a week before taking a new release, so a bad release is likely yanked first.
+  minimumReleaseAge: "7 days",
+  packageRules: [
+    {
+      description: "The protobuf-es packages release together and must share one version.",
+      matchPackageNames: ["@bufbuild/protobuf", "@bufbuild/protoplugin", "@bufbuild/protoc-gen-es"],
+      groupName: "protobuf-es",
+    },
+    {
+      description: "Fumadocs and Fumapress release together.",
+      matchPackageNames: ["fumapress", "fumadocs-*", "@fumadocs/**"],
+      groupName: "fumadocs",
+    },
+    {
+      description: "Group the remaining minor and patch updates of development tools.",
+      matchDepTypes: ["devDependencies"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "dev dependencies",
+    },
+    {
+      description: "The generated code targets these libraries, so review each update alone.",
+      matchPackageNames: ["valibot", "zod", "@bufbuild/protovalidate"],
+      groupName: null,
+    },
+  ],
+}

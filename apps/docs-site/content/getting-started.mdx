@@ -3,9 +3,19 @@ title: Getting started
 description: Add the plugin to buf.gen.yaml and generate a schema.
 ---
 
-<Callout type="warn">
-  The package is not published to npm yet. Until then, build the plugin from the repository.
-</Callout>
+## Install
+
+The plugin needs Node.js 26 or later.
+
+```bash
+npm install --save-dev protoc-gen-pvschema-ts @bufbuild/protoc-gen-es @bufbuild/buf
+```
+
+```bash
+npm install @bufbuild/protobuf @bufbuild/protovalidate valibot
+```
+
+Install `zod` in place of `valibot` for `lib=zod` or `lib=zod-mini`.
 
 ## Add the plugin
 

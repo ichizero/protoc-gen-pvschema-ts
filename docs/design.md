@@ -37,7 +37,6 @@ The prototype lived outside the repository and is not committed.
 - A validated value can be passed to `create(CreateUserRequestSchema, value)`.
 - An enum expressed as a union of number literals (`v.picklist([1, 2])`) is assignable to the enum type from `protoc-gen-es`. A generated file does not need to import `_pb.ts`.
 - The functional form for `zod/mini` (`z.string().check(z.minLength(1))`) passes the type check when the import changes to `zod`. One Zod output format is enough.
-- The built plugin binary starts on Node 22 and on Node 26.
 
 ## Design decisions
 
@@ -164,8 +163,8 @@ With `unsupported=error`, generation fails, and the error names each field and r
 └── tsconfig.base.json
 ```
 
-- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=22`, so users of the plugin are not forced onto Node 26.
-- **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use `node --test`, with no bundler and no test runner. `tsc` writes the published JavaScript to `dist`.
+- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=26`.
+- **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use Vitest, and the property tests use fast-check. `tsc` writes the published JavaScript to `dist`.
 - **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
 
 ### Package layout
@@ -195,13 +194,11 @@ packages/protoc-gen-pvschema-ts/
 
 ## CI
 
-`.github/workflows/ci.yml` has two jobs.
+- `ci.yml` runs the format check, the linter, the build, the regeneration check, the type check, and the tests on Node 26.
+- `docs-site.yml` builds the documentation site and deploys it to GitHub Pages on a push to `main`.
+- `release.yml` runs [Changesets](https://github.com/changesets/changesets). It keeps a pull request that bumps the version and writes the changelog. When that pull request merges, it publishes the plugin to npm.
 
-- `check` runs the format check, the linter, the type check, the build, and the tests on Node 26.
-- `plugin-runtime` builds the binary on Node 26, generates the fixtures with it on Node 22 and Node 24, and compares the result with the committed output.
-
-Actions are pinned to commit SHAs. The only permission is `contents: read`.
-A release workflow comes later, when there is something to publish.
+Actions are pinned to commit SHAs, and Renovate updates them. A workflow has only the permissions that it needs.
 
 ## Example
 
