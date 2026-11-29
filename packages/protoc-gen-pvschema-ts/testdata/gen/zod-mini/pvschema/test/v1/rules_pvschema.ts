@@ -42,7 +42,7 @@ export const NumbersValidationSchema = z.object({
   plain: z.int32(),
   mustBeTrue: z.literal(true),
   bytesLen: z.instanceof(Uint8Array).check(z.minLength(1), z.maxLength(2)),
-  asString: z.string().check(z.regex(/^-?[0-9]+$/)),
+  asString: z.string().check(z.regex(/^-?[0-9]+$/u)),
 });
 
 /** The value that a form holds before validation. */

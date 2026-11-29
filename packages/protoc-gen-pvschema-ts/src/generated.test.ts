@@ -409,7 +409,7 @@ for (const [message, suite] of Object.entries(suites)) {
 
 test("issue paths point at the failing field", () => {
   const value = {
-    ...suites.Structure?.base,
+    ...suites["Structure"]?.base,
     list: [{ name: "a" }, { name: "" }],
     contact: { case: "phone", value: "12" },
   };
@@ -511,10 +511,13 @@ export const outputsAreInitShapes: OutputsAreInitShapes = true;
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
-/** Each generated `Input` type is the input type of its schema. */
-export const inputTypesMatch: Same<
-  rulesValibot.StringsInput,
-  v.InferInput<typeof rulesValibot.StringsValidationSchema>
-> &
-  Same<rulesZod.StringsInput, z.input<typeof rulesZod.StringsValidationSchema>> &
-  Same<rulesZodMini.StringsInput, zm.input<typeof rulesZodMini.StringsValidationSchema>> = true;
+/** Each generated `Input` type is the input type of its schema. A `false` entry fails the type check. */
+export type InputTypesMatch = [
+  Same<rulesValibot.StringsInput, v.InferInput<typeof rulesValibot.StringsValidationSchema>>,
+  Same<rulesZod.StringsInput, z.input<typeof rulesZod.StringsValidationSchema>>,
+  Same<rulesZodMini.StringsInput, zm.input<typeof rulesZodMini.StringsValidationSchema>>,
+] extends true[]
+  ? true
+  : never;
+
+export const inputTypesMatch: InputTypesMatch = true;

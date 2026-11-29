@@ -18,7 +18,7 @@ export function literal(value: Literal): string {
 }
 
 export function literals(values: readonly Literal[]): string {
-  return `[${values.map(literal).join(", ")}]`;
+  return `[${values.map((value) => literal(value)).join(", ")}]`;
 }
 
 export function regExp(source: string): string {
@@ -26,7 +26,7 @@ export function regExp(source: string): string {
 }
 
 export function integerPattern(unsigned: boolean): string {
-  return unsigned ? "/^[0-9]+$/" : "/^-?[0-9]+$/";
+  return unsigned ? "/^[0-9]+$/u" : "/^-?[0-9]+$/u";
 }
 
 export function hasCheck(checks: readonly { kind: string }[], ...kinds: string[]): boolean {

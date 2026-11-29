@@ -132,6 +132,7 @@ For that reason, the plugin accepts the following differences, and the README do
 - **`IGNORE_IF_ZERO_VALUE` on `bytes`, `repeated`, and `map` fields.** The plugin leaves out the rules of the field and reports the rule as unsupported.
 - **64-bit integers with `jstype = JS_STRING`.** The schema checks that the string is a decimal integer. It does not check the 64-bit range or numeric rules.
 - **Mutually recursive messages.** `@bufbuild/protovalidate` 1.3.0 does not validate a message that it reaches again through another message, for example `Tree.leaf.parent`. The generated schemas validate it.
+- **`isolatedDeclarations`.** A generated file exports `const` schemas whose types TypeScript infers, as every Valibot and Zod schema does. A project with `isolatedDeclarations` must leave the generated directory out of that option.
 - **Definitions of `email` and `uri`.** The generated code follows the implementation of the library. Edge cases differ from the protovalidate definitions.
 
 ### Unsupported rules
@@ -165,7 +166,8 @@ With `unsupported=error`, generation fails, and the error names each field and r
 
 - **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=26`.
 - **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use Vitest, and the property tests use fast-check. `tsc` writes the published JavaScript to `dist`.
-- **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
+- **Lint and format.** `oxlint` and `oxfmt` each run once at the root. `oxlint` runs with type information and the `pedantic` category. `.oxlintrc.json` turns off the rules that only set a style.
+- **Compiler options.** `tsconfig.base.json` turns on the strict options beyond `strict`, such as `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `noPropertyAccessFromIndexSignature`. The plugin build also uses `isolatedDeclarations`. A generated schema file cannot use it, because the type of a schema is inferred.
 
 ### Package layout
 

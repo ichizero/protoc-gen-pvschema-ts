@@ -27,7 +27,7 @@ export const EdgeValidationSchema = v.object({
   keyed: v.record(v.picklist(["a", "b"]), v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647))),
   constIn: v.literal("a"),
   equalBounds: v.pipe(v.number(), v.integer(), v.maxValue(5), v.minValue(5)),
-  requiredString: v.pipe(v.string(), v.regex(/^-?[0-9]+$/), v.notValues(["0"])),
+  requiredString: v.pipe(v.string(), v.regex(/^-?[0-9]+$/u), v.notValues(["0"])),
   unsignedBig: v.pipe(v.bigint(), v.minValue(0n), v.maxValue(18446744073709551615n)),
   signedBig: v.pipe(v.bigint(), v.minValue(-9223372036854775808n), v.maxValue(9223372036854775807n)),
   ratio: v.pipe(v.number(), v.minValue(0.1)),

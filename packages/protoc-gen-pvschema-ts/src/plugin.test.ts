@@ -14,13 +14,13 @@ test("accepts each supported lib", () => {
 });
 
 test("rejects a missing lib", () => {
-  expect(() => run("target=ts")).toThrow(/lib/);
+  expect(() => run("target=ts")).toThrow(/lib/u);
 });
 
 test("rejects an unknown lib", () => {
-  expect(() => run("target=ts,lib=yup")).toThrow(/expected one of valibot, zod, zod-mini/);
+  expect(() => run("target=ts,lib=yup")).toThrow(/expected one of valibot, zod, zod-mini/u);
 });
 
 test("rejects an unknown option", () => {
-  expect(() => run("target=ts,lib=zod,foo=bar")).toThrow(/foo=bar/);
+  expect(() => run("target=ts,lib=zod,foo=bar")).toThrow(/foo=bar/u);
 });

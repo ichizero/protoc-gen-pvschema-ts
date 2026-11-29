@@ -7,14 +7,14 @@ export function toOptionalInt(value: string): number | string | undefined {
   if (value === "") {
     return undefined;
   }
-  return /^-?[0-9]+$/.test(value) ? Number(value) : value;
+  return /^-?[0-9]+$/u.test(value) ? Number(value) : value;
 }
 
 export function toBigInt(value: string | bigint): bigint | string {
   if (typeof value === "bigint") {
     return value;
   }
-  return /^-?[0-9]+$/.test(value) ? BigInt(value) : value;
+  return /^-?[0-9]+$/u.test(value) ? BigInt(value) : value;
 }
 
 export function toList(value: string | string[]): string[] {
@@ -32,13 +32,13 @@ export function emptyToUndefined(value: string | undefined): string | undefined 
 // the change handler keeps the previous value when the text is not an integer.
 
 export function isIntegerText(text: string): boolean {
-  return /^-?[0-9]*$/.test(text);
+  return /^-?[0-9]*$/u.test(text);
 }
 
 export function parseOptionalInt(text: string): number | undefined {
-  return /^-?[0-9]+$/.test(text) ? Number(text) : undefined;
+  return /^-?[0-9]+$/u.test(text) ? Number(text) : undefined;
 }
 
 export function parseOptionalBigInt(text: string): bigint | undefined {
-  return /^-?[0-9]+$/.test(text) ? BigInt(text) : undefined;
+  return /^-?[0-9]+$/u.test(text) ? BigInt(text) : undefined;
 }

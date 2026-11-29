@@ -27,7 +27,7 @@ export const EdgeValidationSchema = z.object({
   keyed: z.partialRecord(z.literal(["a", "b"]), z.int32()),
   constIn: z.literal("a"),
   equalBounds: z.int32().check(z.lte(5), z.gte(5)),
-  requiredString: z.string().check(z.regex(/^-?[0-9]+$/)).check(z.refine((value) => !["0"].includes(value))),
+  requiredString: z.string().check(z.regex(/^-?[0-9]+$/u)).check(z.refine((value) => !["0"].includes(value))),
   unsignedBig: z.uint64(),
   signedBig: z.int64(),
   ratio: z.number().check(z.gte(0.1)),

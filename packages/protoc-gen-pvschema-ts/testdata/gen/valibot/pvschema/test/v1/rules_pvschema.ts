@@ -42,7 +42,7 @@ export const NumbersValidationSchema = v.object({
   plain: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)),
   mustBeTrue: v.literal(true),
   bytesLen: v.pipe(v.instance(Uint8Array), v.minLength(1), v.maxLength(2)),
-  asString: v.pipe(v.string(), v.regex(/^-?[0-9]+$/)),
+  asString: v.pipe(v.string(), v.regex(/^-?[0-9]+$/u)),
 });
 
 /** The value that a form holds before validation. */

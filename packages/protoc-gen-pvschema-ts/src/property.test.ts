@@ -97,7 +97,13 @@ function describe(spec: FieldSpec): DescMessage {
 type Accepts = (input: unknown) => boolean;
 
 function flatten(printable: Printable): string {
-  return Array.isArray(printable) ? printable.map(flatten).join("") : String(printable);
+  if (Array.isArray(printable)) {
+    return printable.map((item) => flatten(item)).join("");
+  }
+  if (typeof printable !== "string") {
+    throw new TypeError("an emitter printed a value that is not a string");
+  }
+  return printable;
 }
 
 /**
@@ -112,7 +118,7 @@ function generate(message: DescMessage): Record<"valibot" | "zod", Accepts> | un
   }
   const load = (emitter: Emitter): unknown => {
     const code = flatten(emitter.message(node, (ref) => ref.name));
-    // oxlint-disable-next-line no-implied-eval -- The test runs code that the plugin generated.
+    // oxlint-disable-next-line no-implied-eval, typescript/no-unsafe-call -- The test runs code that the plugin generated.
     return new Function("v", "z", `return ${code};`)(v, z);
   };
   const valibot = load(valibotEmitter) as v.GenericSchema;

@@ -42,3 +42,9 @@ The schema checks that the string is a decimal integer. It does not check the 64
 ## Mutually recursive messages
 
 `@bufbuild/protovalidate` 1.3.0 does not validate a message that it reaches again through another message. The generated schemas validate it.
+
+## `isolatedDeclarations`
+
+This is a limit of the generated code, not a difference in validation. A generated file exports `const` schemas whose types TypeScript infers, as every Valibot and Zod schema does. TypeScript rejects such an export under `isolatedDeclarations`.
+
+In a project that uses `isolatedDeclarations`, put the generated directory in a TypeScript project that does not set the option.

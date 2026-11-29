@@ -1,4 +1,4 @@
-import { createEcmaScriptPlugin, type Schema } from "@bufbuild/protoplugin";
+import { createEcmaScriptPlugin, type Plugin, type Schema } from "@bufbuild/protoplugin";
 import packageJson from "../package.json" with { type: "json" };
 import { buildFile } from "./build-ir.ts";
 import { valibotEmitter } from "./emit-valibot.ts";
@@ -18,7 +18,7 @@ const fileSuffix = "_pvschema";
 const schemaSuffix = "ValidationSchema";
 const inputSuffix = "Input";
 
-export const plugin = createEcmaScriptPlugin({
+export const plugin: Plugin = createEcmaScriptPlugin({
   name: packageJson.name,
   version: `v${packageJson.version}`,
   parseOptions,

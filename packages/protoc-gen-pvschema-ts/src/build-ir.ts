@@ -214,7 +214,9 @@ function buildOneof(oneof: DescOneof, reference: Reference, unsupported: Unsuppo
 type Report = (rule: string) => void;
 
 function reporter(field: DescField, unsupported: Unsupported[]): Report {
-  return (rule) => unsupported.push({ target: `${field.parent.typeName}.${field.name}`, rule });
+  return (rule) => {
+    unsupported.push({ target: `${field.parent.typeName}.${field.name}`, rule });
+  };
 }
 
 function isIgnored(field: DescField): boolean {
@@ -533,7 +535,8 @@ function stringSchema(rules: SetField[], report: Report): Schema {
 
 function regExpError(source: string): string | undefined {
   try {
-    void new RegExp(source, "u");
+    // oxlint-disable-next-line no-new -- The constructor throws on a pattern that it cannot compile.
+    new RegExp(source, "u");
     return undefined;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);

@@ -4,10 +4,26 @@
   "categories": {
     "correctness": "error",
     "suspicious": "error",
-    "perf": "warn"
+    "pedantic": "error",
+    "perf": "error"
   },
   "rules": {
-    "import/no-unassigned-import": "off"
+    "import/max-dependencies": "off",
+    "import/no-unassigned-import": "off",
+    "max-lines": "off",
+    "max-lines-per-function": "off",
+    "typescript/consistent-return": "off",
+    "typescript/no-confusing-void-expression": "off",
+    "typescript/no-unsafe-enum-assignment": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "unicorn/prefer-query-selector": "off"
   },
   "ignorePatterns": ["**/dist/**", "**/gen/**", "**/.source/**", "**/pages.gen.ts"]
 }
