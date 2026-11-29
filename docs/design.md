@@ -204,7 +204,7 @@ A release workflow comes later, when there is something to publish.
 ## Example
 
 `examples/react-hook-form` is a Vite and React app. It has a Valibot form and a Zod form that share one component, with the resolver as a prop.
-The example shows the conversions from an `<input>` string for `int32`, `int64`, `repeated`, enum, and `oneof` fields, the Japanese messages of both libraries, and the `create()` call with the validated value.
+The example shows the conversions from an `<input>` string for `int32`, `int64`, `repeated`, enum, and `oneof` fields, a language switch between English and Japanese for the labels and the messages of both libraries, and the `create()` call with the validated value.
 
 ## Implementation status
 
