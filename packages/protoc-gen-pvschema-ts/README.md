@@ -6,7 +6,7 @@ Documentation: https://ichizero.github.io/protoc-gen-pvschema-ts/
 
 ## Install
 
-The plugin needs Node.js 26 or later.
+The plugin needs Node.js 24 or later.
 
 ```bash
 npm install --save-dev protoc-gen-pvschema-ts

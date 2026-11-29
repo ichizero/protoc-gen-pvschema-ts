@@ -164,7 +164,7 @@ With `unsupported=error`, generation fails, and the error names each field and r
 └── tsconfig.base.json
 ```
 
-- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=26`.
+- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=24`. The published files are plain JavaScript, and CI runs on Node 26 only.
 - **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use Vitest, and the property tests use fast-check. `tsc` writes the published JavaScript to `dist`.
 - **Lint and format.** `oxlint` and `oxfmt` each run once at the root. `oxlint` runs with type information and the `pedantic` category. `.oxlintrc.json` turns off the rules that only set a style.
 - **Compiler options.** `tsconfig.base.json` turns on the strict options beyond `strict`, such as `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `noPropertyAccessFromIndexSignature`. The plugin build also uses `isolatedDeclarations`. A generated schema file cannot use it, because the type of a schema is inferred.
