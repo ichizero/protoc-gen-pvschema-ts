@@ -1,0 +1,6 @@
+# GitHub collapses these files in a diff and leaves them out of the language statistics.
+packages/protoc-gen-pvschema-ts/testdata/gen/** linguist-generated=true
+examples/react-forms/src/gen/** linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+packages/protoc-gen-pvschema-ts/testdata/buf.lock linguist-generated=true
+examples/react-forms/buf.lock linguist-generated=true
