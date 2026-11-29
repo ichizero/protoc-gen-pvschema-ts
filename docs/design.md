@@ -156,7 +156,7 @@ With `unsupported=error`, generation fails, and the error names each field and r
 ├── apps/
 │   └── docs-site/                the documentation site, built with Fumapress
 ├── examples/
-│   └── react-hook-form/          a form for each library
+│   └── react-forms/              one form in three form libraries
 ├── .oxlintrc.json
 ├── .oxfmtrc.json
 ├── mise.toml                     makes mise read the tool versions from package.json
@@ -205,8 +205,9 @@ A release workflow comes later, when there is something to publish.
 
 ## Example
 
-`examples/react-hook-form` is a Vite and React app. It has a Valibot form and a Zod form that share one component, with the resolver as a prop.
+`examples/react-forms` is a Vite and React app. It validates one form with the generated schemas in react-hook-form, TanStack Form, and Formisch.
 The example shows the conversions from an `<input>` string for `int32`, `int64`, `repeated`, enum, and `oneof` fields, a language switch between English and Japanese for the labels and the messages of both libraries, and the `create()` call with the validated value.
+The documentation site imports the `Demo` component of the example for its live example page.
 
 ## Implementation status
 

@@ -7,6 +7,7 @@ export const langs = ["en", "ja"] as const;
 export type Lang = (typeof langs)[number];
 
 const en = {
+  formLibrary: "Form library",
   language: "Language",
   name: "Name",
   email: "Email",
@@ -28,6 +29,7 @@ const en = {
 };
 
 const ja: typeof en = {
+  formLibrary: "form library",
   language: "言語",
   name: "名前",
   email: "メールアドレス",

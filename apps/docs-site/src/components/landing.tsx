@@ -42,8 +42,8 @@ const pages = [
     href: "/rule-mapping",
   },
   {
-    title: "react-hook-form",
-    description: "Use a generated schema as a resolver, and convert the input values.",
+    title: "Form libraries",
+    description: "Guides for react-hook-form, TanStack Form, and Formisch.",
     href: "/react-hook-form",
   },
 ] as const;

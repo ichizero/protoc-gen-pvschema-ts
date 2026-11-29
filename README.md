@@ -88,7 +88,7 @@ Validate on the server with protovalidate as well. The generated schemas differ 
 - Valibot and Zod reject `NaN` for every `float` and `double` field. Zod also rejects `Infinity`.
 - The plugin checks each pattern with the Node.js version that runs it. A pattern with newer syntax, such as `(?i:...)`, fails to load in a browser that lacks it.
 
-[examples/react-hook-form](examples/react-hook-form) uses the generated schemas with react-hook-form, and shows the input conversions for `int64`, `oneof`, and `repeated` fields.
+[examples/react-forms](examples/react-forms) uses the generated schemas with react-hook-form, TanStack Form, and Formisch, and shows the input conversions for `int64`, `oneof`, and `repeated` fields.
 
 Read [docs/design.md](docs/design.md) for the type mapping, the rule mapping, and the design decisions.
 

@@ -1,5 +1,5 @@
 {
-  "name": "example-react-hook-form",
+  "name": "example-react-forms",
   "private": true,
   "type": "module",
   "exports": {
@@ -14,7 +14,9 @@
   "dependencies": {
     "@bufbuild/protobuf": "catalog:",
     "@bufbuild/protovalidate": "catalog:",
+    "@formisch/react": "catalog:",
     "@hookform/resolvers": "catalog:",
+    "@tanstack/react-form": "catalog:",
     "@valibot/i18n": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

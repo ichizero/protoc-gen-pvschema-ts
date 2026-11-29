@@ -3,9 +3,11 @@ title: Live example
 description: A form that validates with the generated Valibot and Zod schemas.
 ---
 
-import { Demo } from "example-react-hook-form/demo";
+import { Demo } from "example-react-forms/demo";
 
-Both forms come from one `.proto` message. The left form validates with the generated Valibot schema, and the right form with the generated Zod schema. Submit an empty form to see the messages, then switch the language.
+The forms come from one `.proto` message. Select a form library, submit an empty form to see the messages, then switch the language.
+
+With react-hook-form and TanStack Form, the left form validates with the generated Valibot schema, and the right form with the generated Zod schema. Formisch takes a Valibot schema, so it shows one form.
 
 <div className="not-prose">
   <Demo />
@@ -44,4 +46,4 @@ message CreateUserRequest {
 }
 ```
 
-The source is in [`examples/react-hook-form`](https://github.com/ichizero/protoc-gen-pvschema-ts/tree/main/examples/react-hook-form). [react-hook-form](/react-hook-form) explains the resolver and the input conversions.
+The source is in [`examples/react-forms`](https://github.com/ichizero/protoc-gen-pvschema-ts/tree/main/examples/react-forms). Each form library has a guide: [react-hook-form](/react-hook-form), [TanStack Form](/tanstack-form), and [Formisch](/formisch).

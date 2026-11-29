@@ -1,6 +1,7 @@
 // An <input> holds a string. These functions turn it into the type that protobuf-es uses for the field.
-// Pass one to `register(name, { setValueAs })`. A string that cannot convert stays as it is,
-// and the schema then reports a type issue for the field.
+
+// For react-hook-form: pass one to `register(name, { setValueAs })`. A string that cannot convert
+// stays as it is, and the schema then reports a type issue for the field.
 
 export function toOptionalInt(value: string): number | string | undefined {
   if (value === "") {
@@ -25,4 +26,19 @@ export function toList(value: string | string[]): string[] {
 
 export function emptyToUndefined(value: string | undefined): string | undefined {
   return value === "" ? undefined : value;
+}
+
+// For a controlled input, as in TanStack Form and Formisch: the form holds the typed value, so
+// the change handler keeps the previous value when the text is not an integer.
+
+export function isIntegerText(text: string): boolean {
+  return /^-?[0-9]*$/.test(text);
+}
+
+export function parseOptionalInt(text: string): number | undefined {
+  return /^-?[0-9]+$/.test(text) ? Number(text) : undefined;
+}
+
+export function parseOptionalBigInt(text: string): bigint | undefined {
+  return /^-?[0-9]+$/.test(text) ? BigInt(text) : undefined;
 }

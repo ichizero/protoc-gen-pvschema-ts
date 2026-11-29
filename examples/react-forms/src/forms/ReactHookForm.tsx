@@ -1,25 +1,14 @@
-import { create, type MessageInitShape, toJsonString } from "@bufbuild/protobuf";
 import { useEffect, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
-import type * as v from "valibot";
-import { CreateUserRequestSchema, Role } from "./gen/example/v1/user_pb";
-import type { CreateUserRequestValibotSchema } from "./gen/example/v1/user_valibot";
-import type { Labels, Lang } from "./i18n";
-import { emptyToUndefined, toBigInt, toList, toOptionalInt } from "./inputs";
+import { Role } from "../gen/example/v1/user_pb";
+import { emptyToUndefined, toBigInt, toList, toOptionalInt } from "../inputs";
+import { type FormInput, type FormOutput, type FormProps, toRequestJson } from "./shared";
 
-export type FormInput = v.InferInput<typeof CreateUserRequestValibotSchema>;
-
-/** A validated value is the init shape of the message, so `create()` accepts it. */
-export type FormOutput = MessageInitShape<typeof CreateUserRequestSchema>;
-
-type Props = {
-  title: string;
-  lang: Lang;
-  labels: Labels;
+type Props = FormProps & {
   resolver: Resolver<FormInput, unknown, FormOutput>;
 };
 
-export function UserForm({ title, lang, labels, resolver }: Props) {
+export function ReactHookForm({ title, lang, labels, resolver }: Props) {
   const [request, setRequest] = useState<string>();
   const {
     register,
@@ -41,8 +30,7 @@ export function UserForm({ title, lang, labels, resolver }: Props) {
   }, [lang, isSubmitted, trigger]);
 
   const onSubmit = handleSubmit((values) => {
-    const message = create(CreateUserRequestSchema, values);
-    setRequest(toJsonString(CreateUserRequestSchema, message, { prettySpaces: 2 }));
+    setRequest(toRequestJson(values));
   });
 
   return (

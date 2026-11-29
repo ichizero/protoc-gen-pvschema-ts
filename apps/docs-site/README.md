@@ -13,6 +13,6 @@ Run these commands at the repository root.
 | `pnpm --filter docs-site run build`     | Writes the static site to `apps/docs-site/dist/public`. |
 | `pnpm --filter docs-site run typecheck` | Checks the MDX front matter and the types.              |
 
-The **Live example** page imports the `Demo` component of `examples/react-hook-form`, so a change to the example shows on the site.
+The **Live example** page imports the `Demo` component of `examples/react-forms`, so a change to the example shows on the site.
 
 The `docs-site` workflow builds and deploys the site on a push to `main`.
