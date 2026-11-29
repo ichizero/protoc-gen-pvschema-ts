@@ -1,9 +1,8 @@
-import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { expect, test } from "vitest";
 
 const testdata = join(import.meta.dirname, "../testdata");
 
@@ -22,7 +21,7 @@ test("unsupported=error fails the generation and lists each rule", () => {
   });
   rmSync(out, { recursive: true });
 
-  assert.notEqual(result.status, 0);
+  expect(result.status).not.toBe(0);
   for (const line of [
     "pvschema.test.v1.Unsupported: message.cel",
     "pvschema.test.v1.Unsupported.name: cel",
@@ -33,7 +32,7 @@ test("unsupported=error fails the generation and lists each rule", () => {
     "pvschema.test.v1.Unsupported.multiline_pattern: string.pattern",
     "pvschema.test.v1.Unsupported.unique_bytes: repeated.unique on bytes",
   ]) {
-    assert.ok(result.stderr.includes(line), `stderr lacks "${line}":\n${result.stderr}`);
+    expect(result.stderr).toContain(line);
   }
-  assert.ok(!result.stderr.includes("Unsupported.supported"));
+  expect(result.stderr).not.toContain("Unsupported.supported");
 });

@@ -24,7 +24,8 @@ export type Schema =
   | { kind: "integerString"; unsigned: boolean; checks: Check[] }
   | { kind: "boolean" }
   | { kind: "bytes"; checks: Check[] }
-  | { kind: "literals"; values: Literal[]; checks: Check[] }
+  /** One of `values`. `zero` is the zero value of the field type, which `values` may not contain. */
+  | { kind: "literals"; values: Literal[]; zero: Literal; checks: Check[] }
   | { kind: "message"; ref: MessageRef; lazy: boolean }
   | { kind: "wrapper"; value: Schema }
   | { kind: "wellKnown"; type: WellKnown }

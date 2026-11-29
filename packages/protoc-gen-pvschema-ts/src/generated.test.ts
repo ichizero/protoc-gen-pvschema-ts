@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   create,
   type DescMessage,
@@ -9,6 +7,7 @@ import {
   toBinary,
 } from "@bufbuild/protobuf";
 import { createValidator } from "@bufbuild/protovalidate";
+import { expect, test } from "vitest";
 import * as v from "valibot";
 import type * as z from "zod";
 import type * as zm from "zod/mini";
@@ -34,11 +33,11 @@ type Verdict = "valid" | "invalid";
 type Case = {
   name: string;
   patch: Record<string, unknown>;
-  expect: Verdict;
-  /** What the Valibot schema decides, when it differs from `expect`. */
+  expected: Verdict;
+  /** What the Valibot schema decides, when it differs from `expected`. */
   valibot?: Verdict;
   /**
-   * What protovalidate decides, when it differs from `expect`.
+   * What protovalidate decides, when it differs from `expected`.
    * "untyped" marks a value that the protobuf types cannot hold, so protovalidate never sees it.
    */
   protovalidate?: Verdict | "untyped";
@@ -56,17 +55,17 @@ type Suite = {
 const valid = (name: string, patch: Record<string, unknown>): Case => ({
   name,
   patch,
-  expect: "valid",
+  expected: "valid",
 });
 const invalid = (name: string, patch: Record<string, unknown>): Case => ({
   name,
   patch,
-  expect: "invalid",
+  expected: "invalid",
 });
 const untyped = (name: string, patch: Record<string, unknown>): Case => ({
   name,
   patch,
-  expect: "invalid",
+  expected: "invalid",
   protovalidate: "untyped",
 });
 
@@ -129,7 +128,7 @@ const suites: Record<string, Suite> = {
       {
         name: "min_len counts code points, Valibot counts UTF-16 code units",
         patch: { minMax: "😀" },
-        expect: "invalid",
+        expected: "invalid",
         valibot: "valid",
       },
     ],
@@ -268,7 +267,7 @@ const suites: Record<string, Suite> = {
       {
         name: "mutually recursive, which protovalidate-es 1.3.0 does not descend into",
         patch: { leaf: { parent: { label: "", children: [] } } },
-        expect: "invalid",
+        expected: "invalid",
         protovalidate: "valid",
       },
     ],
@@ -312,13 +311,13 @@ const suites: Record<string, Suite> = {
       {
         name: "float at the bound, which protovalidate-es compares without rounding to 32 bits",
         patch: { ratio: 0.1 },
-        expect: "valid",
+        expected: "valid",
         protovalidate: "invalid",
       },
       {
         name: "IGNORE_IF_ZERO_VALUE on a repeated field leaves its rules out",
         patch: { ignoreZeroList: ["a"] },
-        expect: "valid",
+        expected: "valid",
         protovalidate: "invalid",
       },
       invalid("IGNORE_IF_ZERO_VALUE does nothing on a oneof member", {
@@ -336,16 +335,22 @@ const validator = createValidator();
 const verdict = (success: boolean): Verdict => (success ? "valid" : "invalid");
 
 for (const [message, suite] of Object.entries(suites)) {
-  for (const { name, patch, expect, valibot = expect, protovalidate = expect } of suite.cases) {
+  for (const {
+    name,
+    patch,
+    expected,
+    valibot = expected,
+    protovalidate = expected,
+  } of suite.cases) {
     const value = { ...suite.base, ...patch };
 
     test(`${message}: ${name}`, () => {
-      assert.equal(verdict(v.safeParse(suite.valibot, value).success), valibot, "valibot");
-      assert.equal(verdict(suite.zod.safeParse(value).success), expect, "zod");
-      assert.equal(verdict(suite.zodMini.safeParse(value).success), expect, "zod/mini");
+      expect(verdict(v.safeParse(suite.valibot, value).success), "valibot").toBe(valibot);
+      expect(verdict(suite.zod.safeParse(value).success), "zod").toBe(expected);
+      expect(verdict(suite.zodMini.safeParse(value).success), "zod/mini").toBe(expected);
       if (protovalidate !== "untyped") {
         const result = validator.validate(suite.desc, create(suite.desc, value));
-        assert.equal(verdict(result.kind === "valid"), protovalidate, "protovalidate");
+        expect(verdict(result.kind === "valid"), "protovalidate").toBe(protovalidate);
       }
     });
   }
@@ -385,19 +390,19 @@ for (const [message, suite] of Object.entries(suites)) {
     test(`${message}: form values become a message that survives the wire (${lib})`, () => {
       const sent = create(suite.desc, parse(value) as MessageInitShape<typeof suite.desc>);
       const received = fromBinary(suite.desc, toBinary(suite.desc, sent));
-      assert.ok(equals(suite.desc, sent, received));
-      assert.ok(
+      expect(equals(suite.desc, sent, received)).toBe(true);
+      expect(
         equals(suite.desc, sent, create(suite.desc, value)),
         "the schema changed the values",
-      );
+      ).toBe(true);
     });
 
     test(`${message}: a received message is valid form input (${lib})`, () => {
       const received = fromBinary(suite.desc, toBinary(suite.desc, create(suite.desc, value)));
       const formValues = parse(received);
-      assert.equal(Object.hasOwn(formValues as object, "$typeName"), false);
+      expect(formValues).not.toHaveProperty("$typeName");
       const sentAgain = create(suite.desc, formValues as MessageInitShape<typeof suite.desc>);
-      assert.ok(equals(suite.desc, sentAgain, received));
+      expect(equals(suite.desc, sentAgain, received)).toBe(true);
     });
   }
 }
@@ -409,20 +414,20 @@ test("issue paths point at the failing field", () => {
     contact: { case: "phone", value: "12" },
   };
   const valibot = v.safeParse(structureValibot.StructureValidationSchema, value);
-  assert.deepEqual(
-    valibot.issues?.map((issue) => v.getDotPath(issue)),
-    ["list.1.name", "contact.value"],
-  );
+  expect(valibot.issues?.map((issue) => v.getDotPath(issue))).toEqual([
+    "list.1.name",
+    "contact.value",
+  ]);
   const zod = structureZod.StructureValidationSchema.safeParse(value);
-  assert.deepEqual(
-    zod.error?.issues.map((issue) => issue.path.join(".")),
-    ["list.1.name", "contact.value"],
-  );
+  expect(zod.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+    "list.1.name",
+    "contact.value",
+  ]);
 });
 
 test("a validated value creates a message", () => {
   const parsed = v.parse(rulesValibot.StringsValidationSchema, validStrings);
-  assert.equal(create(StringsSchema, parsed).minMax, "ab");
+  expect(create(StringsSchema, parsed).minMax).toBe("ab");
 });
 
 type Assignable<Output, Init> = [Output] extends [Init] ? true : false;

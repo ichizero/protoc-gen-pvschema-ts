@@ -425,7 +425,7 @@ function scalarSchema(
   if (scalar.rules === "bool" && typed.case === "bool") {
     for (const { name, value } of setFields(BoolRulesSchema, typed.value)) {
       if (name === "const") {
-        return { kind: "literals", values: [value as boolean], checks: [] };
+        return { kind: "literals", values: [value as boolean], zero: false, checks: [] };
       }
       if (name !== "example") {
         report(`bool.${name}`);
@@ -456,7 +456,12 @@ function scalarSchema(
       report,
     );
     if (literals !== undefined) {
-      return { kind: "literals", values: literals, checks };
+      return {
+        kind: "literals",
+        values: literals,
+        zero: scalar.schema.kind === "bigint" ? 0n : 0,
+        checks,
+      };
     }
     return scalar.schema.kind === "number" || scalar.schema.kind === "bigint"
       ? { ...scalar.schema, checks }
@@ -523,7 +528,7 @@ function stringSchema(rules: SetField[], report: Report): Schema {
   }
   return literals === undefined
     ? { kind: "string", checks }
-    : { kind: "literals", values: literals, checks };
+    : { kind: "literals", values: literals, zero: "", checks };
 }
 
 function regExpError(source: string): string | undefined {
@@ -539,7 +544,7 @@ function regExpError(source: string): string | undefined {
  * A `float` rule value is stored as a 32-bit float, so `0.1` reads back as 0.10000000149011612.
  * The shortest decimal that rounds to the same 32-bit float is what the proto author wrote.
  */
-function shortestFloat(value: number): number {
+export function shortestFloat(value: number): number {
   for (let precision = 1; precision <= 9; precision++) {
     const candidate = Number(value.toPrecision(precision));
     if (Math.fround(candidate) === value) {
@@ -629,6 +634,7 @@ function enumSchema(desc: DescEnum, rules: FieldRules | undefined, report: Repor
   if (literals !== undefined) {
     return {
       kind: "literals",
+      zero: 0,
       values: literals.filter((literal) => !notIn.includes(literal)),
       checks: [],
     };
@@ -652,16 +658,8 @@ function zeroOf(schema: Schema): Literal | undefined {
       return "0";
     case "boolean":
       return false;
-    case "literals": {
-      const first = schema.values[0];
-      if (typeof first === "string") {
-        return "";
-      }
-      if (typeof first === "bigint") {
-        return 0n;
-      }
-      return typeof first === "boolean" ? false : 0;
-    }
+    case "literals":
+      return schema.zero;
     default:
       return undefined;
   }
@@ -698,7 +696,7 @@ function rejectZero(schema: Schema): Schema {
     case "integerString":
       return { ...schema, checks: [...schema.checks, { kind: "notIn", values: ["0"] }] };
     case "boolean":
-      return { kind: "literals", values: [true], checks: [] };
+      return { kind: "literals", values: [true], zero: false, checks: [] };
     case "literals": {
       const zero = zeroOf(schema);
       return { ...schema, values: schema.values.filter((value) => value !== zero) };

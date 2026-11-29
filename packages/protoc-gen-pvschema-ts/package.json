@@ -19,7 +19,7 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "typecheck": "tsc --project tsconfig.json",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "vitest run",
     "generate": "cd testdata && buf generate && buf generate --template buf.gen.unsupported.yaml"
   },
   "dependencies": {
@@ -31,8 +31,10 @@
     "@bufbuild/buf": "catalog:",
     "@bufbuild/protoc-gen-es": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:",
     "valibot": "catalog:",
+    "vitest": "catalog:",
     "zod": "catalog:"
   },
   "engines": {
