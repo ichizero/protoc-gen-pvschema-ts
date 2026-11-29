@@ -20,14 +20,32 @@ jobs:
       contents: write
       pull-requests: write
       # npm trusted publishing and provenance use the OIDC token of the job.
+      # The trusted publisher on npm allows staging only, so this job cannot make a version public.
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - run: pnpm install --frozen-lockfile
-      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: pnpm changeset version
-          publish-script: pnpm run release
           pr-title: Release
           commit-message: Release
+      # With no changeset left, the versions in the repository are final. pnpm stages each
+      # version that is not on npm yet, and does nothing when every version is there.
+      # A maintainer approves a staged version on npm with 2FA.
+      - name: Stage the new versions on npm
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: pnpm run release
+      - name: Tag the staged versions
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: |
+          node --input-type=module --eval '
+            import { readFileSync } from "node:fs";
+            const { publishedPackages } = JSON.parse(readFileSync("pnpm-publish-summary.json", "utf8"));
+            for (const { name, version } of publishedPackages) console.log(`${name}@${version}`);
+          ' | while read -r tag; do
+            git tag "$tag"
+            git push origin "$tag"
+          done
