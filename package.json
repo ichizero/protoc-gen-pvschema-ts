@@ -12,6 +12,7 @@
     "fmt:check": "oxfmt --check",
     "check": "pnpm run fmt:check && pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run test",
     "changeset": "changeset",
+    "version-packages": "changeset version && pnpm run build && pnpm run generate",
     "release": "pnpm --recursive stage publish --report-summary"
   },
   "devDependencies": {
