@@ -65,5 +65,4 @@ v.setSpecificMessage(v.email, "メールアドレスの形式で入力してく�
 export function applyLang(lang: Lang): void {
   v.setGlobalConfig({ lang });
   z.config(zodLocales[lang]());
-  document.documentElement.lang = lang;
 }

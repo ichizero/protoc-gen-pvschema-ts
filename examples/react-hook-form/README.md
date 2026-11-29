@@ -19,14 +19,15 @@ pnpm --filter example-react-hook-form run dev
 
 ## Where to look
 
-| File                          | What it shows                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------------- |
-| `proto/example/v1/user.proto` | The message and its protovalidate rules.                                                            |
-| `buf.gen.yaml`                | `protoc-gen-es` and this plugin, once with `lib=valibot` and once with `lib=zod-mini`.              |
-| `src/gen/`                    | The generated message and schemas, committed.                                                       |
-| `src/UserForm.tsx`            | One form component. The resolver is a prop, so both libraries share it.                             |
-| `src/inputs.ts`               | Conversions from an `<input>` string to the type that protobuf-es uses.                             |
-| `src/i18n.ts`                 | The labels in English and Japanese, and `applyLang`, which switches the language of both libraries. |
+| File                          | What it shows                                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `proto/example/v1/user.proto` | The message and its protovalidate rules.                                                                   |
+| `buf.gen.yaml`                | `protoc-gen-es` and this plugin, once with `lib=valibot` and once with `lib=zod-mini`.                     |
+| `src/gen/`                    | The generated message and schemas, committed.                                                              |
+| `src/Demo.tsx`                | The language select and the two forms. The documentation site imports this component for its live example. |
+| `src/UserForm.tsx`            | One form component. The resolver is a prop, so both libraries share it.                                    |
+| `src/inputs.ts`               | Conversions from an `<input>` string to the type that protobuf-es uses.                                    |
+| `src/i18n.ts`                 | The labels in English and Japanese, and `applyLang`, which switches the language of both libraries.        |
 
 ## Notes on forms
 

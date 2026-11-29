@@ -1,0 +1,77 @@
+/* Every rule is nested, so the demo can sit inside another page, such as the documentation site. */
+.pvschema-demo {
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  h3 {
+    margin: 1rem 0 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .forms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.5rem;
+  }
+
+  form {
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 0.5rem;
+    padding: 1rem;
+  }
+
+  label {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  label.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  input:not([type="checkbox"]),
+  select {
+    font: inherit;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: 0.25rem;
+    background: transparent;
+    color: inherit;
+  }
+
+  [role="alert"] {
+    min-height: 1.25rem;
+    margin: 0.125rem 0 0.5rem;
+    color: #c62828;
+    font-size: 0.8125rem;
+  }
+
+  button {
+    font: inherit;
+    padding: 0.375rem 1rem;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+
+  pre {
+    overflow-x: auto;
+    padding: 0.75rem;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    font-size: 0.8125rem;
+  }
+
+  label.language {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+}

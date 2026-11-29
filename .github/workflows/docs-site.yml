@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/docs-site/**"
+      - "examples/react-hook-form/**"
       - "pnpm-workspace.yaml"
       - "package.json"
       - "pnpm-lock.yaml"

@@ -32,6 +32,11 @@ const pages = [
     href: "/getting-started",
   },
   {
+    title: "Live example",
+    description: "Try a form that validates with the generated schemas.",
+    href: "/example",
+  },
+  {
     title: "Rule mapping",
     description: "Which protovalidate rule becomes which Valibot or Zod check.",
     href: "/rule-mapping",
@@ -40,11 +45,6 @@ const pages = [
     title: "react-hook-form",
     description: "Use a generated schema as a resolver, and convert the input values.",
     href: "/react-hook-form",
-  },
-  {
-    title: "Differences from protovalidate",
-    description: "The cases where a generated schema and protovalidate disagree.",
-    href: "/differences",
   },
 ] as const;
 
