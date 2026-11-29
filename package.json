@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "check": "pnpm run fmt:check && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test"
+    "check": "pnpm run fmt:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
     "oxfmt": "catalog:",

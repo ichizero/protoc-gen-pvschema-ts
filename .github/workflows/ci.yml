@@ -24,12 +24,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run fmt:check
       - run: pnpm run lint
-      - name: Regenerate the fixtures and fail on a difference
+      - run: pnpm run build
+      - name: Regenerate the committed output and fail on a difference
         run: |
           pnpm run generate
           git diff --exit-code
       - run: pnpm run typecheck
-      - run: pnpm run build
       - run: pnpm run test
 
   plugin-runtime:
