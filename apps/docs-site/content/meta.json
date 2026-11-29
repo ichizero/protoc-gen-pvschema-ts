@@ -1,0 +1,16 @@
+{
+  "title": "protoc-gen-pvschema-ts",
+  "root": true,
+  "pages": [
+    "introduction",
+    "getting-started",
+    "options",
+    "---Guides---",
+    "react-hook-form",
+    "messages",
+    "---Reference---",
+    "type-mapping",
+    "rule-mapping",
+    "differences"
+  ]
+}

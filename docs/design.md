@@ -153,6 +153,8 @@ With `unsupported=error`, generation fails, and the error names each field and r
 ├── docs/design.md
 ├── packages/
 │   └── protoc-gen-pvschema-ts/   the plugin, and the only package published to npm
+├── apps/
+│   └── docs-site/                the documentation site, built with Fumapress
 ├── examples/
 │   └── react-hook-form/          a form for each library
 ├── .oxlintrc.json

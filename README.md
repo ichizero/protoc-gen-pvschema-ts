@@ -2,6 +2,8 @@
 
 A protoc plugin that generates [Valibot](https://valibot.dev/) and [Zod](https://zod.dev/) schemas from [protovalidate](https://protovalidate.com/) rules.
 
+Documentation: https://ichizero.github.io/protoc-gen-pvschema-ts/
+
 The generated schemas validate the init shape of [protobuf-es](https://github.com/bufbuild/protobuf-es), so you can pass a validated value to `create()`.
 The schemas use the standard actions of each library, so the message customization and the locales of Valibot and Zod apply.
 The plugin does not support CEL rules.
