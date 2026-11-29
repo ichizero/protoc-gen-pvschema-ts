@@ -11,6 +11,7 @@ import { expect, test } from "vitest";
 import * as v from "valibot";
 import type * as z from "zod";
 import type * as zm from "zod/mini";
+import { CoverageSchema } from "../testdata/gen/es/pvschema/test/v1/coverage_pb.js";
 import { EdgeSchema } from "../testdata/gen/es/pvschema/test/v1/edge_pb.js";
 import {
   CollectionsSchema,
@@ -18,12 +19,15 @@ import {
   StringsSchema,
 } from "../testdata/gen/es/pvschema/test/v1/rules_pb.js";
 import { StructureSchema, TreeSchema } from "../testdata/gen/es/pvschema/test/v1/structure_pb.js";
+import * as coverageValibot from "../testdata/gen/valibot/pvschema/test/v1/coverage_pvschema.ts";
 import * as edgeValibot from "../testdata/gen/valibot/pvschema/test/v1/edge_pvschema.ts";
 import * as rulesValibot from "../testdata/gen/valibot/pvschema/test/v1/rules_pvschema.ts";
 import * as structureValibot from "../testdata/gen/valibot/pvschema/test/v1/structure_pvschema.ts";
+import * as coverageZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/coverage_pvschema.ts";
 import * as edgeZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/edge_pvschema.ts";
 import * as rulesZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/rules_pvschema.ts";
 import * as structureZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/structure_pvschema.ts";
+import * as coverageZod from "../testdata/gen/zod/pvschema/test/v1/coverage_pvschema.ts";
 import * as edgeZod from "../testdata/gen/zod/pvschema/test/v1/edge_pvschema.ts";
 import * as rulesZod from "../testdata/gen/zod/pvschema/test/v1/rules_pvschema.ts";
 import * as structureZod from "../testdata/gen/zod/pvschema/test/v1/structure_pvschema.ts";
@@ -328,6 +332,57 @@ const suites: Record<string, Suite> = {
       invalid("uuid", { guid: "x" }),
     ],
   },
+  Coverage: {
+    desc: CoverageSchema,
+    valibot: coverageValibot.CoverageValidationSchema,
+    zod: coverageZod.CoverageValidationSchema,
+    zodMini: coverageZodMini.CoverageValidationSchema,
+    base: {
+      plainBool: false,
+      exampleBool: false,
+      lenBytes: "abc",
+      unsignedString: "1",
+      requiredBig: 1n,
+      requiredBool: true,
+      requiredMap: { a: "b" },
+      ignoreZeroBig: 0n,
+      ignoreZeroPlain: "",
+      enumNotIn: 0,
+      enumExample: 0,
+      intExample: 0,
+      floatIn: 0.5,
+      bytesExample: new Uint8Array(0),
+      requiredList: [new Uint8Array(1)],
+      requiredBytes: new Uint8Array(1),
+      requiredEnum: 1,
+    },
+    cases: [
+      valid("base", {}),
+      untyped("bool from string", { plainBool: "true" }),
+      invalid("len_bytes", { lenBytes: "ab" }),
+      valid("len_bytes counts UTF-8 bytes", { lenBytes: "あ" }),
+      untyped("negative unsigned int64 string", { unsignedString: "-1" }),
+      invalid("required int64", { requiredBig: 0n }),
+      invalid("required bool", { requiredBool: false }),
+      invalid("required map", { requiredMap: {} }),
+      valid("int64 above the bound", { ignoreZeroBig: 6n }),
+      invalid("int64 at the bound", { ignoreZeroBig: 5n }),
+      valid("any value without rules", { ignoreZeroPlain: "x" }),
+      invalid("enum not_in", { enumNotIn: 1 }),
+      valid("enum not_in accepts an undefined number", { enumNotIn: 99 }),
+      invalid("float in", { floatIn: 0.3 }),
+      {
+        name: "float in, which protovalidate-es compares without rounding to 32 bits",
+        patch: { floatIn: 0.1 },
+        expected: "valid",
+        protovalidate: "invalid",
+      },
+      invalid("required repeated", { requiredList: [] }),
+      invalid("required bytes", { requiredBytes: new Uint8Array(0) }),
+      invalid("required enum", { requiredEnum: 0 }),
+      invalid("required enum with defined_only", { requiredEnum: 9 }),
+    ],
+  },
 };
 
 const validator = createValidator();
@@ -376,6 +431,7 @@ const filled: Record<string, Record<string, unknown>> = {
   },
   Tree: { children: [{ label: "child", children: [validTree] }], leaf: { parent: validTree } },
   Edge: { ignored: { name: "" }, keyed: { a: 1 }, choice: { case: "text", value: "abc" } },
+  Coverage: { plainBool: true, unsignedString: "18446744073709551615", ignoreZeroBig: 6n },
 };
 
 for (const [message, suite] of Object.entries(suites)) {

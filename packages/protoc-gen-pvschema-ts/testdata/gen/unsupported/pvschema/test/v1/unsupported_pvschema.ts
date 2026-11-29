@@ -11,6 +11,17 @@ import * as v from "valibot";
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.outside: int32 exclusive range (the upper bound is not above the lower bound)
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.multiline_pattern: string.pattern (not a valid JavaScript regular expression: Invalid regular expression: /( foo/u: Unterminated group)
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.unique_bytes: repeated.unique on bytes
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.cel_expression: cel_expression
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.number_keys: map.keys.int32 (only string keys support rules)
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.scalar_rules_on_list: string rules on a repeated field
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.scalar_rules_on_map: string rules on a map field
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.required_items: required on an element
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.ignored_items: ignore = IGNORE_IF_ZERO_VALUE on an element
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.bytes_const: bytes.const
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.string_long: int64 rules on a field with jstype = JS_STRING
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.wrong_rules: string rules on a int32 field
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.wrong_enum_rules: string rules on an enum field
+// Skipped unsupported rule on pvschema.test.v1.Unsupported.required_member: required on a oneof member
 
 export const UnsupportedValidationSchema = v.object({
   name: v.string(),
@@ -21,6 +32,20 @@ export const UnsupportedValidationSchema = v.object({
   supported: v.pipe(v.string(), v.minLength(1)),
   multilinePattern: v.string(),
   uniqueBytes: v.array(v.instance(Uint8Array)),
+  celExpression: v.string(),
+  numberKeys: v.record(v.string(), v.string()),
+  scalarRulesOnList: v.array(v.string()),
+  scalarRulesOnMap: v.record(v.string(), v.string()),
+  requiredItems: v.array(v.string()),
+  ignoredItems: v.array(v.pipe(v.string(), v.minLength(1))),
+  bytesConst: v.instance(Uint8Array),
+  stringLong: v.pipe(v.string(), v.regex(/^-?[0-9]+$/u)),
+  wrongRules: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)),
+  wrongEnumRules: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)),
+  choice: v.optional(v.variant("case", [
+    v.object({ case: v.literal("requiredMember"), value: v.string() }),
+    v.object({ case: v.undefined(), value: v.optional(v.undefined()) }),
+  ]), { case: undefined }),
 });
 
 /** The value that a form holds before validation. */
