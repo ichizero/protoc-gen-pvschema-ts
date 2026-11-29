@@ -10,7 +10,7 @@
     "lint": "oxlint --type-aware --deny-warnings",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "check": "pnpm run fmt:check && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test",
+    "check": "pnpm run fmt:check && pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run test",
     "changeset": "changeset",
     "release": "pnpm run build && changeset publish"
   },

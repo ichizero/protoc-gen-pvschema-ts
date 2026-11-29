@@ -123,7 +123,7 @@ pnpm install
 pnpm run check
 ```
 
-`pnpm run check` runs the format check, the linter, the type check, the build, and the tests.
+`pnpm run check` runs the format check, the build, the linter, the type check, and the tests.
 
 The property tests run 200 cases for each property. Set `PBT_RUNS` for a longer search.
 
