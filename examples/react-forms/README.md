@@ -10,7 +10,7 @@ A Vite and React app that validates one form with the generated schemas in three
 
 Each form validates its values, passes them to `create()`, and shows the `CreateUserRequest` message.
 
-![Both forms in Japanese after an invalid submit and a switch from English](screenshot.png)
+![The Valibot form and the Zod form after an invalid submit, with a message under each field](screenshot.png)
 
 ## Run the example
 
