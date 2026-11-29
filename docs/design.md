@@ -210,7 +210,7 @@ The score was 94% on 1,391 mutants when the tests in this section were written: 
 
 - `ci.yml` runs the format check, the linter, the build, the regeneration check, the type check, and the tests on Node 26.
 - `docs-site.yml` builds the documentation site and deploys it to GitHub Pages on a push to `main`.
-- `release.yml` runs [Changesets](https://github.com/changesets/changesets). It keeps a pull request that bumps the version and writes the changelog. When that pull request merges, it stages the new version on npm with `pnpm stage publish`. A maintainer then approves the staged version on npm with two-factor authentication. The workflow authenticates with OIDC, and its trusted publisher allows staging only.
+- `release.yml` runs [Changesets](https://github.com/changesets/changesets). It keeps a pull request that bumps the version and writes the changelog. When that pull request merges, it stages the new version on npm with `changeset publish --stage`, pushes a git tag, and creates a GitHub release. A maintainer then approves the staged version on npm with two-factor authentication. The workflow authenticates with OIDC, and its trusted publisher allows staging only.
 
 Actions are pinned to commit SHAs, and Renovate updates them. A workflow has only the permissions that it needs.
 

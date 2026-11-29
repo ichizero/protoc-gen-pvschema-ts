@@ -26,52 +26,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - run: pnpm install --frozen-lockfile
-      - id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      # With changesets on main, the action keeps the "Release" pull request up to date.
+      # With none left, the versions in the repository are final and the action runs the publish
+      # script. Changesets stages each version that is not on npm yet with `pnpm stage publish`
+      # and tags it. The action pushes the tags and creates the GitHub releases.
+      # A maintainer approves a staged version on npm with 2FA.
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           # A generated file names the plugin version in its header, so the committed output
           # changes with the version. The script regenerates it after the bump.
           version-script: pnpm run version-packages
+          publish-script: pnpm run release
           pr-title: Release
           commit-message: Release
-      # With no changeset left, the versions in the repository are final. pnpm stages each
-      # version that is not on npm yet, and does nothing when every version is there.
-      # A maintainer approves a staged version on npm with 2FA.
-      - name: Stage the new versions on npm
-        if: steps.changesets.outputs.has-changesets == 'false'
-        run: pnpm run release
-      - name: Tag the staged versions
-        if: steps.changesets.outputs.has-changesets == 'false'
-        run: |
-          node --input-type=module --eval '
-            import { readFileSync } from "node:fs";
-            const { publishedPackages } = JSON.parse(readFileSync("pnpm-publish-summary.json", "utf8"));
-            for (const { name, version } of publishedPackages) console.log(`${name}@${version}`);
-          ' | while read -r tag; do
-            git tag "$tag"
-            git push origin "$tag"
-          done
-      # Runs for each published package whose version has a tag and no release yet, so a release
-      # that an earlier run missed is created by the next run.
-      - name: Create the GitHub releases
-        if: steps.changesets.outputs.has-changesets == 'false'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          pnpm --recursive list --json --depth -1 | node --input-type=module --eval '
-            import { readFileSync } from "node:fs";
-            for (const { name, version, path, private: isPrivate } of JSON.parse(readFileSync(0, "utf8"))) {
-              if (!isPrivate) console.log(`${name} ${version} ${path}`);
-            }
-          ' | while read -r name version path; do
-            tag="$name@$version"
-            if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-              continue
-            fi
-            if gh release view "$tag" > /dev/null 2>&1; then
-              continue
-            fi
-            awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
-              "$path/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
-            gh release create "$tag" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
-          done
