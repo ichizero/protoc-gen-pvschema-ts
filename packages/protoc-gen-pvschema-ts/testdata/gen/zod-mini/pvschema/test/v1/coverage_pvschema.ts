@@ -26,3 +26,37 @@ export const CoverageValidationSchema = z.object({
 
 /** The value that a form holds before validation. */
 export type CoverageInput = z.input<typeof CoverageValidationSchema>;
+
+export const AllTypesValidationSchema = z.object({
+  doubleValue: z.number().check(z.gt(0)),
+  floatValue: z.number().check(z.gt(0)),
+  int32Value: z.int32().check(z.gt(0)),
+  sint32Value: z.int32().check(z.gt(0)),
+  sfixed32Value: z.int32().check(z.gt(0)),
+  uint32Value: z.uint32().check(z.gt(0)),
+  fixed32Value: z.uint32().check(z.gt(0)),
+  int64Value: z.literal([1n, 2n]),
+  sint64Value: z.int64().check(z.gt(0n)),
+  sfixed64Value: z.int64().check(z.gt(0n)),
+  uint64Value: z.uint64().check(z.gt(0n)),
+  fixed64Value: z.uint64().check(z.lt(10n)),
+  falseOnly: z.literal(false),
+  notEmail: z.string(),
+  enumConst: z.literal(2),
+  enumMap: z.record(z.string(), z.literal([0, 1, 2, 3])),
+  notUnique: z.array(z.string()),
+  doubleWrapper: z.optional(z.number().check(z.gt(0))),
+  floatWrapper: z.optional(z.number().check(z.gt(0))),
+  int64Wrapper: z.optional(z.int64().check(z.gt(0n))),
+  uint64Wrapper: z.optional(z.uint64().check(z.gt(0n))),
+  int32Wrapper: z.optional(z.int32().check(z.gt(0))),
+  uint32Wrapper: z.optional(z.uint32().check(z.gt(0))),
+  boolWrapper: z.optional(z.literal(true)),
+  stringWrapper: z.optional(z.string().check(z.minLength(1))),
+  bytesWrapper: z.optional(z.instanceof(Uint8Array).check(z.minLength(1))),
+  empty: z.optional(z.object({})),
+  any: z.optional(z.object({ typeUrl: z.string(), value: z.instanceof(Uint8Array) })),
+});
+
+/** The value that a form holds before validation. */
+export type AllTypesInput = z.input<typeof AllTypesValidationSchema>;

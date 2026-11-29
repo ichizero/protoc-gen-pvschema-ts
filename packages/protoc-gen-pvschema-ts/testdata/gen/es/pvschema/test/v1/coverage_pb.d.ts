@@ -5,6 +5,7 @@
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Color } from "./rules_pb.js";
+import type { Any, Empty } from "@bufbuild/protobuf/wkt";
 
 /**
  * Describes the file pvschema/test/v1/coverage.proto.
@@ -108,4 +109,157 @@ export declare type Coverage = Message<"pvschema.test.v1.Coverage"> & {
  * Use `create(CoverageSchema)` to create a new message.
  */
 export declare const CoverageSchema: GenMessage<Coverage>;
+
+/**
+ * Every numeric type with a rule, every wrapper, and the remaining well-known types.
+ *
+ * @generated from message pvschema.test.v1.AllTypes
+ */
+export declare type AllTypes = Message<"pvschema.test.v1.AllTypes"> & {
+  /**
+   * @generated from field: double double_value = 1;
+   */
+  doubleValue: number;
+
+  /**
+   * @generated from field: float float_value = 2;
+   */
+  floatValue: number;
+
+  /**
+   * @generated from field: int32 int32_value = 3;
+   */
+  int32Value: number;
+
+  /**
+   * @generated from field: sint32 sint32_value = 4;
+   */
+  sint32Value: number;
+
+  /**
+   * @generated from field: sfixed32 sfixed32_value = 5;
+   */
+  sfixed32Value: number;
+
+  /**
+   * @generated from field: uint32 uint32_value = 6;
+   */
+  uint32Value: number;
+
+  /**
+   * @generated from field: fixed32 fixed32_value = 7;
+   */
+  fixed32Value: number;
+
+  /**
+   * @generated from field: int64 int64_value = 8;
+   */
+  int64Value: bigint;
+
+  /**
+   * @generated from field: sint64 sint64_value = 9;
+   */
+  sint64Value: bigint;
+
+  /**
+   * @generated from field: sfixed64 sfixed64_value = 10;
+   */
+  sfixed64Value: bigint;
+
+  /**
+   * @generated from field: uint64 uint64_value = 11;
+   */
+  uint64Value: bigint;
+
+  /**
+   * @generated from field: fixed64 fixed64_value = 12;
+   */
+  fixed64Value: bigint;
+
+  /**
+   * @generated from field: bool false_only = 13;
+   */
+  falseOnly: boolean;
+
+  /**
+   * @generated from field: string not_email = 14;
+   */
+  notEmail: string;
+
+  /**
+   * @generated from field: pvschema.test.v1.Color enum_const = 15;
+   */
+  enumConst: Color;
+
+  /**
+   * @generated from field: map<string, pvschema.test.v1.Color> enum_map = 16;
+   */
+  enumMap: { [key: string]: Color };
+
+  /**
+   * @generated from field: repeated string not_unique = 17;
+   */
+  notUnique: string[];
+
+  /**
+   * @generated from field: google.protobuf.DoubleValue double_wrapper = 20;
+   */
+  doubleWrapper?: number | undefined;
+
+  /**
+   * @generated from field: google.protobuf.FloatValue float_wrapper = 21;
+   */
+  floatWrapper?: number | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Int64Value int64_wrapper = 22;
+   */
+  int64Wrapper?: bigint | undefined;
+
+  /**
+   * @generated from field: google.protobuf.UInt64Value uint64_wrapper = 23;
+   */
+  uint64Wrapper?: bigint | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Int32Value int32_wrapper = 24;
+   */
+  int32Wrapper?: number | undefined;
+
+  /**
+   * @generated from field: google.protobuf.UInt32Value uint32_wrapper = 25;
+   */
+  uint32Wrapper?: number | undefined;
+
+  /**
+   * @generated from field: google.protobuf.BoolValue bool_wrapper = 26;
+   */
+  boolWrapper?: boolean | undefined;
+
+  /**
+   * @generated from field: google.protobuf.StringValue string_wrapper = 27;
+   */
+  stringWrapper?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.BytesValue bytes_wrapper = 28;
+   */
+  bytesWrapper?: Uint8Array | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Empty empty = 29;
+   */
+  empty?: Empty | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Any any = 30;
+   */
+  any?: Any | undefined;
+};
+
+/**
+ * Describes the message pvschema.test.v1.AllTypes.
+ * Use `create(AllTypesSchema)` to create a new message.
+ */
+export declare const AllTypesSchema: GenMessage<AllTypes>;
 

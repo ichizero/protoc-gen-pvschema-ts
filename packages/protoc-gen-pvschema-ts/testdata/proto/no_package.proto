@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+import "buf/validate/validate.proto";
+
+// A file without a package. The schema name has no package prefix to remove.
+message NoPackage {
+  message Nested {
+    string name = 1 [(buf.validate.field).string.min_len = 1];
+  }
+
+  Nested nested = 1;
+}

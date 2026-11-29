@@ -26,3 +26,37 @@ export const CoverageValidationSchema = v.object({
 
 /** The value that a form holds before validation. */
 export type CoverageInput = v.InferInput<typeof CoverageValidationSchema>;
+
+export const AllTypesValidationSchema = v.object({
+  doubleValue: v.pipe(v.number(), v.gtValue(0)),
+  floatValue: v.pipe(v.number(), v.gtValue(0)),
+  int32Value: v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.gtValue(0)),
+  sint32Value: v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.gtValue(0)),
+  sfixed32Value: v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.gtValue(0)),
+  uint32Value: v.pipe(v.number(), v.integer(), v.maxValue(4294967295), v.gtValue(0)),
+  fixed32Value: v.pipe(v.number(), v.integer(), v.maxValue(4294967295), v.gtValue(0)),
+  int64Value: v.picklist([1n, 2n]),
+  sint64Value: v.pipe(v.bigint(), v.maxValue(9223372036854775807n), v.gtValue(0n)),
+  sfixed64Value: v.pipe(v.bigint(), v.maxValue(9223372036854775807n), v.gtValue(0n)),
+  uint64Value: v.pipe(v.bigint(), v.maxValue(18446744073709551615n), v.gtValue(0n)),
+  fixed64Value: v.pipe(v.bigint(), v.minValue(0n), v.ltValue(10n)),
+  falseOnly: v.literal(false),
+  notEmail: v.string(),
+  enumConst: v.literal(2),
+  enumMap: v.record(v.string(), v.picklist([0, 1, 2, 3])),
+  notUnique: v.array(v.string()),
+  doubleWrapper: v.optional(v.pipe(v.number(), v.gtValue(0))),
+  floatWrapper: v.optional(v.pipe(v.number(), v.gtValue(0))),
+  int64Wrapper: v.optional(v.pipe(v.bigint(), v.maxValue(9223372036854775807n), v.gtValue(0n))),
+  uint64Wrapper: v.optional(v.pipe(v.bigint(), v.maxValue(18446744073709551615n), v.gtValue(0n))),
+  int32Wrapper: v.optional(v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.gtValue(0))),
+  uint32Wrapper: v.optional(v.pipe(v.number(), v.integer(), v.maxValue(4294967295), v.gtValue(0))),
+  boolWrapper: v.optional(v.literal(true)),
+  stringWrapper: v.optional(v.pipe(v.string(), v.minLength(1))),
+  bytesWrapper: v.optional(v.pipe(v.instance(Uint8Array), v.minLength(1))),
+  empty: v.optional(v.object({})),
+  any: v.optional(v.object({ typeUrl: v.string(), value: v.instance(Uint8Array) })),
+});
+
+/** The value that a form holds before validation. */
+export type AllTypesInput = v.InferInput<typeof AllTypesValidationSchema>;

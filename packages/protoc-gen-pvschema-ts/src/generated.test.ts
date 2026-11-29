@@ -11,7 +11,7 @@ import { expect, test } from "vitest";
 import * as v from "valibot";
 import type * as z from "zod";
 import type * as zm from "zod/mini";
-import { CoverageSchema } from "../testdata/gen/es/pvschema/test/v1/coverage_pb.js";
+import { AllTypesSchema, CoverageSchema } from "../testdata/gen/es/pvschema/test/v1/coverage_pb.js";
 import { EdgeSchema } from "../testdata/gen/es/pvschema/test/v1/edge_pb.js";
 import {
   CollectionsSchema,
@@ -383,6 +383,62 @@ const suites: Record<string, Suite> = {
       invalid("required enum with defined_only", { requiredEnum: 9 }),
     ],
   },
+  AllTypes: {
+    desc: AllTypesSchema,
+    valibot: coverageValibot.AllTypesValidationSchema,
+    zod: coverageZod.AllTypesValidationSchema,
+    zodMini: coverageZodMini.AllTypesValidationSchema,
+    base: {
+      doubleValue: 1.5,
+      floatValue: 1.5,
+      int32Value: 1,
+      sint32Value: 1,
+      sfixed32Value: 1,
+      uint32Value: 1,
+      fixed32Value: 1,
+      int64Value: 1n,
+      sint64Value: 1n,
+      sfixed64Value: 1n,
+      uint64Value: 1n,
+      fixed64Value: 1n,
+      falseOnly: false,
+      notEmail: "not an email",
+      enumConst: 2,
+      enumMap: {},
+      notUnique: ["a", "a"],
+    },
+    cases: [
+      valid("base", {}),
+      invalid("doubleValue at the bound", { doubleValue: 0 }),
+      invalid("floatValue at the bound", { floatValue: 0 }),
+      invalid("int32Value at the bound", { int32Value: 0 }),
+      invalid("sint32Value at the bound", { sint32Value: 0 }),
+      invalid("sfixed32Value at the bound", { sfixed32Value: 0 }),
+      invalid("uint32Value at the bound", { uint32Value: 0 }),
+      invalid("fixed32Value at the bound", { fixed32Value: 0 }),
+      invalid("sint64Value at the bound", { sint64Value: 0n }),
+      invalid("sfixed64Value at the bound", { sfixed64Value: 0n }),
+      invalid("uint64Value at the bound", { uint64Value: 0n }),
+      invalid("int64 in", { int64Value: 3n }),
+      invalid("fixed64 at the bound", { fixed64Value: 10n }),
+      invalid("bool const false", { falseOnly: true }),
+      invalid("enum const", { enumConst: 1 }),
+      invalid("enum map values", { enumMap: { key: 9 } }),
+      valid("double wrapper", { doubleWrapper: 1.5 }),
+      invalid("double wrapper rule", { doubleWrapper: 0 }),
+      invalid("float wrapper rule", { floatWrapper: 0 }),
+      invalid("int64 wrapper rule", { int64Wrapper: 0n }),
+      invalid("uint64 wrapper rule", { uint64Wrapper: 0n }),
+      invalid("int32 wrapper rule", { int32Wrapper: 0 }),
+      invalid("uint32 wrapper rule", { uint32Wrapper: 0 }),
+      invalid("bool wrapper rule", { boolWrapper: false }),
+      invalid("string wrapper rule", { stringWrapper: "" }),
+      invalid("bytes wrapper rule", { bytesWrapper: new Uint8Array(0) }),
+      valid("empty", { empty: {} }),
+      valid("any", { any: { typeUrl: "type.googleapis.com/x", value: new Uint8Array(1) } }),
+      untyped("any without bytes", { any: { typeUrl: "x", value: "y" } }),
+    ],
+  },
 };
 
 const validator = createValidator();
@@ -432,6 +488,20 @@ const filled: Record<string, Record<string, unknown>> = {
   Tree: { children: [{ label: "child", children: [validTree] }], leaf: { parent: validTree } },
   Edge: { ignored: { name: "" }, keyed: { a: 1 }, choice: { case: "text", value: "abc" } },
   Coverage: { plainBool: true, unsignedString: "18446744073709551615", ignoreZeroBig: 6n },
+  AllTypes: {
+    enumMap: { key: 1 },
+    doubleWrapper: 1.5,
+    floatWrapper: 1.5,
+    int64Wrapper: 1n,
+    uint64Wrapper: 1n,
+    int32Wrapper: 1,
+    uint32Wrapper: 1,
+    boolWrapper: true,
+    stringWrapper: "a",
+    bytesWrapper: new Uint8Array(1),
+    empty: {},
+    any: { typeUrl: "type.googleapis.com/x", value: new Uint8Array(1) },
+  },
 };
 
 for (const [message, suite] of Object.entries(suites)) {
@@ -558,6 +628,22 @@ export type OutputsAreInitShapes = [
   Assignable<
     zm.infer<typeof edgeZodMini.EdgeValidationSchema>,
     MessageInitShape<typeof EdgeSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof coverageValibot.AllTypesValidationSchema>,
+    MessageInitShape<typeof AllTypesSchema>
+  >,
+  Assignable<
+    z.infer<typeof coverageZod.AllTypesValidationSchema>,
+    MessageInitShape<typeof AllTypesSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof coverageValibot.CoverageValidationSchema>,
+    MessageInitShape<typeof CoverageSchema>
+  >,
+  Assignable<
+    z.infer<typeof coverageZod.CoverageValidationSchema>,
+    MessageInitShape<typeof CoverageSchema>
   >,
 ] extends true[]
   ? true

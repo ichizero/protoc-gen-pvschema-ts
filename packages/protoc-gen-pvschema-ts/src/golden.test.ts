@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { create, fromBinary } from "@bufbuild/protobuf";
 import { CodeGeneratorRequestSchema, FileDescriptorSetSchema } from "@bufbuild/protobuf/wkt";
@@ -29,7 +29,7 @@ function generate(module: keyof typeof modules, parameter: string) {
     create(CodeGeneratorRequestSchema, {
       fileToGenerate: protoFile
         .map((file) => file.name)
-        .filter((name) => name.startsWith("pvschema/")),
+        .filter((name) => !name.startsWith("buf/") && !name.startsWith("google/")),
       parameter,
       protoFile,
     }),
@@ -46,7 +46,11 @@ test.each([
 ] as const)("the %s fixtures with lib=%s match the committed output", (module, lib, directory) => {
   const files = generate(module, `target=ts,lib=${lib},import_extension=ts`);
 
-  expect(files.length).toBeGreaterThan(0);
+  // A file without a message has no output, so the plugin writes exactly the committed files.
+  const committed = readdirSync(join(testdata, directory), { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".ts"))
+    .toSorted();
+  expect(files.map((file) => file.name).toSorted()).toEqual(committed);
   for (const { name, content } of files) {
     expect(content, name).toBe(readFileSync(join(testdata, directory, name), "utf8"));
   }
