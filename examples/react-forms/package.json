@@ -1,0 +1,37 @@
+{
+  "name": "example-react-forms",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./demo": "./src/Demo.tsx"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "generate": "buf generate",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "catalog:",
+    "@bufbuild/protovalidate": "catalog:",
+    "@formisch/react": "catalog:",
+    "@hookform/resolvers": "catalog:",
+    "@tanstack/react-form": "catalog:",
+    "@valibot/i18n": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "valibot": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "catalog:",
+    "@bufbuild/protoc-gen-es": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "protoc-gen-pvschema-ts": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

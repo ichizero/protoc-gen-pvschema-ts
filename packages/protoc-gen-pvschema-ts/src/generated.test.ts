@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { create, type DescMessage, type MessageInitShape } from "@bufbuild/protobuf";
+import {
+  create,
+  type DescMessage,
+  equals,
+  fromBinary,
+  type MessageInitShape,
+  toBinary,
+} from "@bufbuild/protobuf";
 import { createValidator } from "@bufbuild/protovalidate";
 import * as v from "valibot";
 import type * as z from "zod";
@@ -12,15 +19,15 @@ import {
   StringsSchema,
 } from "../testdata/gen/es/pvschema/test/v1/rules_pb.js";
 import { StructureSchema, TreeSchema } from "../testdata/gen/es/pvschema/test/v1/structure_pb.js";
-import * as edgeValibot from "../testdata/gen/valibot/pvschema/test/v1/edge_valibot.ts";
-import * as rulesValibot from "../testdata/gen/valibot/pvschema/test/v1/rules_valibot.ts";
-import * as structureValibot from "../testdata/gen/valibot/pvschema/test/v1/structure_valibot.ts";
-import * as edgeZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/edge_zod.ts";
-import * as rulesZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/rules_zod.ts";
-import * as structureZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/structure_zod.ts";
-import * as edgeZod from "../testdata/gen/zod/pvschema/test/v1/edge_zod.ts";
-import * as rulesZod from "../testdata/gen/zod/pvschema/test/v1/rules_zod.ts";
-import * as structureZod from "../testdata/gen/zod/pvschema/test/v1/structure_zod.ts";
+import * as edgeValibot from "../testdata/gen/valibot/pvschema/test/v1/edge_pvschema.ts";
+import * as rulesValibot from "../testdata/gen/valibot/pvschema/test/v1/rules_pvschema.ts";
+import * as structureValibot from "../testdata/gen/valibot/pvschema/test/v1/structure_pvschema.ts";
+import * as edgeZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/edge_pvschema.ts";
+import * as rulesZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/rules_pvschema.ts";
+import * as structureZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/structure_pvschema.ts";
+import * as edgeZod from "../testdata/gen/zod/pvschema/test/v1/edge_pvschema.ts";
+import * as rulesZod from "../testdata/gen/zod/pvschema/test/v1/rules_pvschema.ts";
+import * as structureZod from "../testdata/gen/zod/pvschema/test/v1/structure_pvschema.ts";
 
 type Verdict = "valid" | "invalid";
 
@@ -88,9 +95,9 @@ const validTree = { label: "root", children: [] };
 const suites: Record<string, Suite> = {
   Strings: {
     desc: StringsSchema,
-    valibot: rulesValibot.StringsValibotSchema,
-    zod: rulesZod.StringsZodSchema,
-    zodMini: rulesZodMini.StringsZodSchema,
+    valibot: rulesValibot.StringsValidationSchema,
+    zod: rulesZod.StringsValidationSchema,
+    zodMini: rulesZodMini.StringsValidationSchema,
     base: validStrings,
     cases: [
       valid("base", {}),
@@ -129,9 +136,9 @@ const suites: Record<string, Suite> = {
   },
   Numbers: {
     desc: NumbersSchema,
-    valibot: rulesValibot.NumbersValibotSchema,
-    zod: rulesZod.NumbersZodSchema,
-    zodMini: rulesZodMini.NumbersZodSchema,
+    valibot: rulesValibot.NumbersValidationSchema,
+    zod: rulesZod.NumbersValidationSchema,
+    zodMini: rulesZodMini.NumbersValidationSchema,
     base: {
       int32Range: 1,
       uint32Exclusive: 2,
@@ -176,9 +183,9 @@ const suites: Record<string, Suite> = {
   },
   Collections: {
     desc: CollectionsSchema,
-    valibot: rulesValibot.CollectionsValibotSchema,
-    zod: rulesZod.CollectionsZodSchema,
-    zodMini: rulesZodMini.CollectionsZodSchema,
+    valibot: rulesValibot.CollectionsValidationSchema,
+    zod: rulesZod.CollectionsValidationSchema,
+    zodMini: rulesZodMini.CollectionsValidationSchema,
     base: {
       tags: ["ab"],
       scores: { ab: 1 },
@@ -210,9 +217,9 @@ const suites: Record<string, Suite> = {
   },
   Structure: {
     desc: StructureSchema,
-    valibot: structureValibot.StructureValibotSchema,
-    zod: structureZod.StructureZodSchema,
-    zodMini: structureZodMini.StructureZodSchema,
+    valibot: structureValibot.StructureValidationSchema,
+    zod: structureZod.StructureValidationSchema,
+    zodMini: structureZodMini.StructureValidationSchema,
     base: {
       requiredNested: { name: "a" },
       list: [],
@@ -248,9 +255,9 @@ const suites: Record<string, Suite> = {
   },
   Tree: {
     desc: TreeSchema,
-    valibot: structureValibot.TreeValibotSchema,
-    zod: structureZod.TreeZodSchema,
-    zodMini: structureZodMini.TreeZodSchema,
+    valibot: structureValibot.TreeValidationSchema,
+    zod: structureZod.TreeValidationSchema,
+    zodMini: structureZodMini.TreeValidationSchema,
     base: validTree,
     cases: [
       valid("base", {}),
@@ -268,9 +275,9 @@ const suites: Record<string, Suite> = {
   },
   Edge: {
     desc: EdgeSchema,
-    valibot: edgeValibot.EdgeValibotSchema,
-    zod: edgeZod.EdgeZodSchema,
-    zodMini: edgeZodMini.EdgeZodSchema,
+    valibot: edgeValibot.EdgeValidationSchema,
+    zod: edgeZod.EdgeValidationSchema,
+    zodMini: edgeZodMini.EdgeValidationSchema,
     base: {
       ignoredList: [],
       requiredIgnoreZero: "abc",
@@ -344,18 +351,69 @@ for (const [message, suite] of Object.entries(suites)) {
   }
 }
 
+// A richer value than `base` for the round trips: every kind of field is set.
+const filled: Record<string, Record<string, unknown>> = {
+  Strings: { optional: "abc", ignoreZero: "abc" },
+  Numbers: { uint64Plain: 2n ** 64n - 1n, floatPlain: 1.5, asString: "-9223372036854775808" },
+  Collections: { byNumber: { 1: "a", 2: "b" }, colors: [1, 2, 3] },
+  Structure: {
+    nested: { name: "nested" },
+    imported: validStrings,
+    list: [{ name: "a" }, { name: "b" }],
+    byName: { key: { name: "c" } },
+    contact: { case: "person", value: { name: "d" } },
+    requiredChoice: { case: "b", value: 1 },
+    timestamp: { seconds: 1n, nanos: 2 },
+    duration: { seconds: 3n, nanos: 4 },
+    fieldMask: { paths: ["a", "b"] },
+    wrapped: "ab",
+    wrappedList: [{ value: 1 }],
+  },
+  Tree: { children: [{ label: "child", children: [validTree] }], leaf: { parent: validTree } },
+  Edge: { ignored: { name: "" }, keyed: { a: 1 }, choice: { case: "text", value: "abc" } },
+};
+
+for (const [message, suite] of Object.entries(suites)) {
+  const value = { ...suite.base, ...filled[message] };
+  const parsers: [string, (input: unknown) => unknown][] = [
+    ["valibot", (input) => v.parse(suite.valibot, input)],
+    ["zod", (input) => suite.zod.parse(input)],
+    ["zod/mini", (input) => suite.zodMini.parse(input)],
+  ];
+
+  for (const [lib, parse] of parsers) {
+    test(`${message}: form values become a message that survives the wire (${lib})`, () => {
+      const sent = create(suite.desc, parse(value) as MessageInitShape<typeof suite.desc>);
+      const received = fromBinary(suite.desc, toBinary(suite.desc, sent));
+      assert.ok(equals(suite.desc, sent, received));
+      assert.ok(
+        equals(suite.desc, sent, create(suite.desc, value)),
+        "the schema changed the values",
+      );
+    });
+
+    test(`${message}: a received message is valid form input (${lib})`, () => {
+      const received = fromBinary(suite.desc, toBinary(suite.desc, create(suite.desc, value)));
+      const formValues = parse(received);
+      assert.equal(Object.hasOwn(formValues as object, "$typeName"), false);
+      const sentAgain = create(suite.desc, formValues as MessageInitShape<typeof suite.desc>);
+      assert.ok(equals(suite.desc, sentAgain, received));
+    });
+  }
+}
+
 test("issue paths point at the failing field", () => {
   const value = {
     ...suites.Structure?.base,
     list: [{ name: "a" }, { name: "" }],
     contact: { case: "phone", value: "12" },
   };
-  const valibot = v.safeParse(structureValibot.StructureValibotSchema, value);
+  const valibot = v.safeParse(structureValibot.StructureValidationSchema, value);
   assert.deepEqual(
     valibot.issues?.map((issue) => v.getDotPath(issue)),
     ["list.1.name", "contact.value"],
   );
-  const zod = structureZod.StructureZodSchema.safeParse(value);
+  const zod = structureZod.StructureValidationSchema.safeParse(value);
   assert.deepEqual(
     zod.error?.issues.map((issue) => issue.path.join(".")),
     ["list.1.name", "contact.value"],
@@ -363,7 +421,7 @@ test("issue paths point at the failing field", () => {
 });
 
 test("a validated value creates a message", () => {
-  const parsed = v.parse(rulesValibot.StringsValibotSchema, validStrings);
+  const parsed = v.parse(rulesValibot.StringsValidationSchema, validStrings);
   assert.equal(create(StringsSchema, parsed).minMax, "ab");
 });
 
@@ -372,61 +430,86 @@ type Assignable<Output, Init> = [Output] extends [Init] ? true : false;
 /** Each generated schema outputs a value that `create()` accepts. A `false` entry fails the type check. */
 export type OutputsAreInitShapes = [
   Assignable<
-    v.InferOutput<typeof rulesValibot.StringsValibotSchema>,
+    v.InferOutput<typeof rulesValibot.StringsValidationSchema>,
     MessageInitShape<typeof StringsSchema>
   >,
   Assignable<
-    v.InferOutput<typeof rulesValibot.NumbersValibotSchema>,
+    v.InferOutput<typeof rulesValibot.NumbersValidationSchema>,
     MessageInitShape<typeof NumbersSchema>
   >,
   Assignable<
-    v.InferOutput<typeof rulesValibot.CollectionsValibotSchema>,
+    v.InferOutput<typeof rulesValibot.CollectionsValidationSchema>,
     MessageInitShape<typeof CollectionsSchema>
   >,
   Assignable<
-    v.InferOutput<typeof structureValibot.StructureValibotSchema>,
+    v.InferOutput<typeof structureValibot.StructureValidationSchema>,
     MessageInitShape<typeof StructureSchema>
   >,
   Assignable<
-    v.InferOutput<typeof structureValibot.TreeValibotSchema>,
+    v.InferOutput<typeof structureValibot.TreeValidationSchema>,
     MessageInitShape<typeof TreeSchema>
   >,
-  Assignable<z.infer<typeof rulesZod.StringsZodSchema>, MessageInitShape<typeof StringsSchema>>,
-  Assignable<z.infer<typeof rulesZod.NumbersZodSchema>, MessageInitShape<typeof NumbersSchema>>,
   Assignable<
-    z.infer<typeof rulesZod.CollectionsZodSchema>,
-    MessageInitShape<typeof CollectionsSchema>
-  >,
-  Assignable<
-    z.infer<typeof structureZod.StructureZodSchema>,
-    MessageInitShape<typeof StructureSchema>
-  >,
-  Assignable<z.infer<typeof structureZod.TreeZodSchema>, MessageInitShape<typeof TreeSchema>>,
-  Assignable<
-    zm.infer<typeof rulesZodMini.StringsZodSchema>,
+    z.infer<typeof rulesZod.StringsValidationSchema>,
     MessageInitShape<typeof StringsSchema>
   >,
   Assignable<
-    zm.infer<typeof rulesZodMini.NumbersZodSchema>,
+    z.infer<typeof rulesZod.NumbersValidationSchema>,
     MessageInitShape<typeof NumbersSchema>
   >,
   Assignable<
-    zm.infer<typeof rulesZodMini.CollectionsZodSchema>,
+    z.infer<typeof rulesZod.CollectionsValidationSchema>,
     MessageInitShape<typeof CollectionsSchema>
   >,
   Assignable<
-    zm.infer<typeof structureZodMini.StructureZodSchema>,
+    z.infer<typeof structureZod.StructureValidationSchema>,
     MessageInitShape<typeof StructureSchema>
   >,
-  Assignable<zm.infer<typeof structureZodMini.TreeZodSchema>, MessageInitShape<typeof TreeSchema>>,
   Assignable<
-    v.InferOutput<typeof edgeValibot.EdgeValibotSchema>,
+    z.infer<typeof structureZod.TreeValidationSchema>,
+    MessageInitShape<typeof TreeSchema>
+  >,
+  Assignable<
+    zm.infer<typeof rulesZodMini.StringsValidationSchema>,
+    MessageInitShape<typeof StringsSchema>
+  >,
+  Assignable<
+    zm.infer<typeof rulesZodMini.NumbersValidationSchema>,
+    MessageInitShape<typeof NumbersSchema>
+  >,
+  Assignable<
+    zm.infer<typeof rulesZodMini.CollectionsValidationSchema>,
+    MessageInitShape<typeof CollectionsSchema>
+  >,
+  Assignable<
+    zm.infer<typeof structureZodMini.StructureValidationSchema>,
+    MessageInitShape<typeof StructureSchema>
+  >,
+  Assignable<
+    zm.infer<typeof structureZodMini.TreeValidationSchema>,
+    MessageInitShape<typeof TreeSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof edgeValibot.EdgeValidationSchema>,
     MessageInitShape<typeof EdgeSchema>
   >,
-  Assignable<z.infer<typeof edgeZod.EdgeZodSchema>, MessageInitShape<typeof EdgeSchema>>,
-  Assignable<zm.infer<typeof edgeZodMini.EdgeZodSchema>, MessageInitShape<typeof EdgeSchema>>,
+  Assignable<z.infer<typeof edgeZod.EdgeValidationSchema>, MessageInitShape<typeof EdgeSchema>>,
+  Assignable<
+    zm.infer<typeof edgeZodMini.EdgeValidationSchema>,
+    MessageInitShape<typeof EdgeSchema>
+  >,
 ] extends true[]
   ? true
   : never;
 
 export const outputsAreInitShapes: OutputsAreInitShapes = true;
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+/** Each generated `Input` type is the input type of its schema. */
+export const inputTypesMatch: Same<
+  rulesValibot.StringsInput,
+  v.InferInput<typeof rulesValibot.StringsValidationSchema>
+> &
+  Same<rulesZod.StringsInput, z.input<typeof rulesZod.StringsValidationSchema>> &
+  Same<rulesZodMini.StringsInput, zm.input<typeof rulesZodMini.StringsValidationSchema>> = true;

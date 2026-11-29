@@ -11,9 +11,8 @@ import {
 import type { Check, Member, Schema } from "./ir.ts";
 
 export const valibotEmitter: Emitter = {
-  fileSuffix: "_valibot",
-  exportSuffix: "ValibotSchema",
   importLine: 'import * as v from "valibot";',
+  inputType: (name) => `v.InferInput<typeof ${name}>`,
   message(node, resolve) {
     return object(
       node.members.map((member) => [member.name, memberSchema(member, resolve)]),

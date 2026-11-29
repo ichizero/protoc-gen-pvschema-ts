@@ -13,6 +13,11 @@ const emitters: Record<Lib, Emitter> = {
   "zod-mini": zodEmitter("zod/mini"),
 };
 
+// protoc-gen-es exports `Foo` and `FooSchema` from `_pb.ts`, so these names stay clear of both.
+const fileSuffix = "_pvschema";
+const schemaSuffix = "ValidationSchema";
+const inputSuffix = "Input";
+
 export const plugin = createEcmaScriptPlugin({
   name: packageJson.name,
   version: `v${packageJson.version}`,
@@ -30,23 +35,31 @@ function generateTs(schema: Schema<Options>): void {
     if (node.messages.length === 0) {
       continue;
     }
-    const generated = schema.generateFile(`${file.name}${emitter.fileSuffix}.ts`);
+    const generated = schema.generateFile(`${file.name}${fileSuffix}.ts`);
     generated.preamble(file);
     generated.print(emitter.importLine);
     for (const { target, rule } of node.unsupported) {
       generated.print(`// Skipped unsupported rule on ${target}: ${rule.replaceAll(/\s+/gu, " ")}`);
     }
     for (const message of node.messages) {
+      const name = message.name + schemaSuffix;
       generated.print();
       generated.print(
-        generated.export("const", message.name + emitter.exportSuffix),
+        generated.export("const", name),
         " = ",
-        emitter.message(message, (ref) => {
-          const name = ref.name + emitter.exportSuffix;
-          return ref.file === node.name
-            ? name
-            : generated.import(name, `./${ref.file}${emitter.fileSuffix}.js`);
-        }),
+        emitter.message(message, (ref) =>
+          ref.file === node.name
+            ? ref.name + schemaSuffix
+            : generated.import(ref.name + schemaSuffix, `./${ref.file}${fileSuffix}.js`),
+        ),
+        ";",
+      );
+      generated.print();
+      generated.print("/** The value that a form holds before validation. */");
+      generated.print(
+        generated.export("type", message.name + inputSuffix),
+        " = ",
+        emitter.inputType(name),
         ";",
       );
     }

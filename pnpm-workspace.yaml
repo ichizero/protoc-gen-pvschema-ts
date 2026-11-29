@@ -1,24 +1,36 @@
 packages:
   - packages/*
   - examples/*
+  - apps/*
 
 catalog:
+  "@base-ui/react": ^1.9.0
   "@bufbuild/buf": ^1.75.0
   "@bufbuild/protobuf": ^2.17.0
   "@bufbuild/protoc-gen-es": ^2.17.0
   "@bufbuild/protoplugin": ^2.17.0
   "@bufbuild/protovalidate": ^1.3.0
+  "@formisch/react": ^1.2.0
   "@hookform/resolvers": ^7.0.9
+  "@tailwindcss/vite": ^4.3.5
+  "@tanstack/react-form": ^1.33.6
+  "@types/mdx": ^2.0.14
   "@types/node": ^26.6.6
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
   "@valibot/i18n": ^1.3.0
   "@vitejs/plugin-react": ^6.3.0
+  fumadocs-core: 16.19.6
+  fumadocs-mdx: 15.6.4
+  fumadocs-ui: npm:@fumadocs/base-ui@16.19.6
+  fumapress: 2.0.2
+  lucide-react: ^1.77.0
   oxfmt: ^0.79.0
   oxlint: ^1.94.0
   react-dom: ^19.3.1
   react-hook-form: ^7.92.0
   react: ^19.3.1
+  tailwindcss: ^4.3.5
   typescript: ^7.0.2
   valibot: ^1.5.0
   vite: ^8.4.0
@@ -26,3 +38,9 @@ catalog:
 
 allowBuilds:
   "@bufbuild/buf": false
+  esbuild: true
+
+# fumapress depends on its own vite range. A second copy of vite makes the Plugin types in
+# vite.config.ts differ, and tsc then fails with TS2321.
+overrides:
+  vite: "catalog:"

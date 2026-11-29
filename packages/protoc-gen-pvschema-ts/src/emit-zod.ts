@@ -15,9 +15,8 @@ import type { Check, Member, Schema } from "./ir.ts";
  */
 export function zodEmitter(importPath: "zod" | "zod/mini"): Emitter {
   return {
-    fileSuffix: "_zod",
-    exportSuffix: "ZodSchema",
     importLine: `import * as z from "${importPath}";`,
+    inputType: (name) => `z.input<typeof ${name}>`,
     message(node, resolve) {
       if (node.members.length === 0) {
         return "z.object({})";

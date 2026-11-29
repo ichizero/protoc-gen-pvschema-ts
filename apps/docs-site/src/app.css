@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/generated/glass.css";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "fumapress/css/preset.css";
+
+/* Give the home layout more room for the landing page. */
+[data-fd-home-layout-container]:has([data-landing]) {
+  max-width: 72rem;
+  padding-top: 0.5rem;
+  padding-bottom: 2rem;
+}

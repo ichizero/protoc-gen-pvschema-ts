@@ -2,6 +2,8 @@
 
 A protoc plugin that generates [Valibot](https://valibot.dev/) and [Zod](https://zod.dev/) schemas from [protovalidate](https://protovalidate.com/) rules.
 
+Documentation: https://ichizero.github.io/protoc-gen-pvschema-ts/
+
 The generated schemas validate the init shape of [protobuf-es](https://github.com/bufbuild/protobuf-es), so you can pass a validated value to `create()`.
 The schemas use the standard actions of each library, so the message customization and the locales of Valibot and Zod apply.
 The plugin does not support CEL rules.
@@ -38,29 +40,37 @@ message CreateUserRequest {
 }
 ```
 
-the plugin writes `user_valibot.ts` with `lib=valibot`:
+the plugin writes `user_pvschema.ts`. With `lib=valibot`:
 
 ```ts
 import * as v from "valibot";
 
-export const CreateUserRequestValibotSchema = v.object({
+export const CreateUserRequestValidationSchema = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
   email: v.pipe(v.string(), v.email()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = v.InferInput<typeof CreateUserRequestValidationSchema>;
 ```
 
-and `user_zod.ts` with `lib=zod` or `lib=zod-mini`:
+With `lib=zod` or `lib=zod-mini`:
 
 ```ts
 import * as z from "zod";
 
-export const CreateUserRequestZodSchema = z.object({
+export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(50)),
   email: z.string().check(z.email()),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = z.input<typeof CreateUserRequestValidationSchema>;
 ```
+
+The names do not depend on the library, and they differ from the names that `protoc-gen-es` exports. To generate schemas for two libraries, give each one its own `out` directory.
 
 ### Options
 
@@ -86,7 +96,7 @@ Validate on the server with protovalidate as well. The generated schemas differ 
 - Valibot and Zod reject `NaN` for every `float` and `double` field. Zod also rejects `Infinity`.
 - The plugin checks each pattern with the Node.js version that runs it. A pattern with newer syntax, such as `(?i:...)`, fails to load in a browser that lacks it.
 
-[examples/react-hook-form](examples/react-hook-form) uses the generated schemas with react-hook-form, and shows the input conversions for `int64`, `oneof`, and `repeated` fields.
+[examples/react-forms](examples/react-forms) uses the generated schemas with react-hook-form, TanStack Form, and Formisch, and shows the input conversions for `int64`, `oneof`, and `repeated` fields.
 
 Read [docs/design.md](docs/design.md) for the type mapping, the rule mapping, and the design decisions.
 

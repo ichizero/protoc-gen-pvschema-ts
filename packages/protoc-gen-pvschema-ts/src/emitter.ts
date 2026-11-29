@@ -4,11 +4,9 @@ import type { Literal, MessageNode, MessageRef } from "./ir.ts";
 export type ResolveRef = (ref: MessageRef) => Printable;
 
 export type Emitter = {
-  /** Appended to the proto file name, for example `_valibot`. */
-  fileSuffix: string;
-  /** Appended to the message name, for example `ValibotSchema`. */
-  exportSuffix: string;
   importLine: string;
+  /** The type expression for the input of the schema with the given name. */
+  inputType(schema: string): string;
   message(node: MessageNode, resolve: ResolveRef): Printable;
 };
 

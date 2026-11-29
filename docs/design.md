@@ -69,8 +69,8 @@ To validate only part of a message, use `v.pick` or `.pick` in the application.
 
 ### Output
 
-- The plugin writes one file per `.proto` file. The file name is `xxx_valibot.ts` for `lib=valibot`, and `xxx_zod.ts` for `lib=zod` and `lib=zod-mini`.
-- The export names are `CreateUserRequestValibotSchema` and `CreateUserRequestZodSchema`. `protoc-gen-es` uses `CreateUserRequestSchema` for the descriptor, so the plugin does not use that name.
+- The plugin writes one file per `.proto` file, named `xxx_pvschema.ts`. The name does not depend on the library, because an application uses one schema library.
+- A message has two exports: the schema `CreateUserRequestValidationSchema` and the input type `CreateUserRequestInput`. `protoc-gen-es` uses `CreateUserRequest` and `CreateUserRequestSchema`, so the plugin avoids both.
 - A generated file imports only `valibot` or `zod`, and other generated schema files. There is no runtime package.
 - A reference that closes a cycle between messages uses `v.lazy` and `z.lazy`.
 - A `oneof` without `required` defaults to `{ case: undefined }`, so the output always has the key.
@@ -153,8 +153,10 @@ With `unsupported=error`, generation fails, and the error names each field and r
 ├── docs/design.md
 ├── packages/
 │   └── protoc-gen-pvschema-ts/   the plugin, and the only package published to npm
+├── apps/
+│   └── docs-site/                the documentation site, built with Fumapress
 ├── examples/
-│   └── react-hook-form/          a form for each library
+│   └── react-forms/              one form in three form libraries
 ├── .oxlintrc.json
 ├── .oxfmtrc.json
 ├── mise.toml                     makes mise read the tool versions from package.json
@@ -203,8 +205,9 @@ A release workflow comes later, when there is something to publish.
 
 ## Example
 
-`examples/react-hook-form` is a Vite and React app. It has a Valibot form and a Zod form that share one component, with the resolver as a prop.
-The example shows the conversions from an `<input>` string for `int32`, `int64`, `repeated`, enum, and `oneof` fields, the Japanese messages of both libraries, and the `create()` call with the validated value.
+`examples/react-forms` is a Vite and React app. It validates one form with the generated schemas in react-hook-form, TanStack Form, and Formisch.
+The example shows the conversions from an `<input>` string for `int32`, `int64`, `repeated`, enum, and `oneof` fields, a language switch between English and Japanese for the labels and the messages of both libraries, and the `create()` call with the validated value.
+The documentation site imports the `Demo` component of the example for its live example page.
 
 ## Implementation status
 
