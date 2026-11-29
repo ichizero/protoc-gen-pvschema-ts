@@ -5,6 +5,11 @@ package pvschema.test.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_ONE = 1;
+}
+
 message Unsupported {
   option (buf.validate.message).cel = {
     id: "unsupported.either"
@@ -27,4 +32,24 @@ message Unsupported {
   string supported = 6 [(buf.validate.field).string.min_len = 1];
   string multiline_pattern = 7 [(buf.validate.field).string.pattern = "(\nfoo"];
   repeated bytes unique_bytes = 8 [(buf.validate.field).repeated.unique = true];
+  string cel_expression = 9 [(buf.validate.field).cel_expression = "this != 'root'"];
+  map<int32, string> number_keys = 10 [(buf.validate.field).map.keys.int32.gt = 0];
+  repeated string scalar_rules_on_list = 11 [(buf.validate.field).string.min_len = 1];
+  map<string, string> scalar_rules_on_map = 12 [(buf.validate.field).string.min_len = 1];
+  repeated string required_items = 13 [(buf.validate.field).repeated.items.required = true];
+  repeated string ignored_items = 14 [(buf.validate.field).repeated.items = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {min_len: 1}
+  }];
+  bytes bytes_const = 15 [(buf.validate.field).bytes.const = "a"];
+  int64 string_long = 16 [
+    jstype = JS_STRING,
+    (buf.validate.field).int64.gt = 0
+  ];
+  int32 wrong_rules = 17 [(buf.validate.field).string.min_len = 1];
+  Kind wrong_enum_rules = 18 [(buf.validate.field).string.min_len = 1];
+
+  oneof choice {
+    string required_member = 19 [(buf.validate.field).required = true];
+  }
 }

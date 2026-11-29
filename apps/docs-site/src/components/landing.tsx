@@ -50,7 +50,7 @@ const pages = [
 
 export function LandingPage() {
   return (
-    <div className="flex flex-col gap-16 px-4 pb-16 pt-6 md:gap-24 md:pt-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 pb-16 pt-6 md:gap-24 md:pt-10">
       <section className="flex flex-col items-center text-center">
         <h1 className="max-w-4xl text-4xl font-semibold tracking-tight text-fd-foreground sm:text-5xl">
           Valibot and Zod schemas from protovalidate rules

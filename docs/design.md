@@ -37,7 +37,6 @@ The prototype lived outside the repository and is not committed.
 - A validated value can be passed to `create(CreateUserRequestSchema, value)`.
 - An enum expressed as a union of number literals (`v.picklist([1, 2])`) is assignable to the enum type from `protoc-gen-es`. A generated file does not need to import `_pb.ts`.
 - The functional form for `zod/mini` (`z.string().check(z.minLength(1))`) passes the type check when the import changes to `zod`. One Zod output format is enough.
-- The built plugin binary starts on Node 22 and on Node 26.
 
 ## Design decisions
 
@@ -133,6 +132,7 @@ For that reason, the plugin accepts the following differences, and the README do
 - **`IGNORE_IF_ZERO_VALUE` on `bytes`, `repeated`, and `map` fields.** The plugin leaves out the rules of the field and reports the rule as unsupported.
 - **64-bit integers with `jstype = JS_STRING`.** The schema checks that the string is a decimal integer. It does not check the 64-bit range or numeric rules.
 - **Mutually recursive messages.** `@bufbuild/protovalidate` 1.3.0 does not validate a message that it reaches again through another message, for example `Tree.leaf.parent`. The generated schemas validate it.
+- **`isolatedDeclarations`.** A generated file exports `const` schemas whose types TypeScript infers, as every Valibot and Zod schema does. A project with `isolatedDeclarations` must leave the generated directory out of that option.
 - **Definitions of `email` and `uri`.** The generated code follows the implementation of the library. Edge cases differ from the protovalidate definitions.
 
 ### Unsupported rules
@@ -164,9 +164,10 @@ With `unsupported=error`, generation fails, and the error names each field and r
 └── tsconfig.base.json
 ```
 
-- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=22`, so users of the plugin are not forced onto Node 26.
-- **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use `node --test`, with no bundler and no test runner. `tsc` writes the published JavaScript to `dist`.
-- **Lint and format.** `oxlint` and `oxfmt` each run once at the root.
+- **Node and pnpm.** Development and CI use Node 26. `devEngines` in the root `package.json` declares the Node and pnpm versions, and `mise.toml` tells mise to read them. The published plugin declares `engines` as `>=24`. The published files are plain JavaScript, and CI runs on Node 26 only.
+- **TypeScript.** Node 26 runs TypeScript directly. Source files import with the `.ts` extension, and `erasableSyntaxOnly` limits the syntax to what Node can run. Tests use Vitest, and the property tests use fast-check. `tsc` writes the published JavaScript to `dist`.
+- **Lint and format.** `oxlint` and `oxfmt` each run once at the root. `oxlint` runs with type information and the `pedantic` category. `.oxlintrc.json` turns off the rules that only set a style.
+- **Compiler options.** `tsconfig.base.json` turns on the strict options beyond `strict`, such as `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `noPropertyAccessFromIndexSignature`. The plugin build also uses `isolatedDeclarations`. A generated schema file cannot use it, because the type of a schema is inferred.
 
 ### Package layout
 
@@ -189,19 +190,29 @@ packages/protoc-gen-pvschema-ts/
 
 ## Tests
 
-- **Generated output diff.** The files generated from `testdata/proto` are committed to `testdata/gen`. CI regenerates them and runs `git diff --exit-code`. A reviewer can read each change in the output.
-- **Behavior.** A table of accepted and rejected values runs against the generated schemas. The same table runs against `@bufbuild/protovalidate`, and the verdicts must match. The table marks and excludes the cases listed in "Differences from protovalidate".
+The tests run with Vitest.
+
+- **Generated output.** The files generated from `testdata/proto` are committed to `testdata/gen`. A test compiles the fixtures with buf, runs the plugin in the test process, and compares each file with the committed one. CI also regenerates the files and runs `git diff --exit-code`. A reviewer can read each change in the output.
+- **Behavior.** A table of accepted and rejected values runs against the generated schemas. The same table runs against `@bufbuild/protovalidate`, and the verdicts must match. The table marks the cases listed in "Differences from protovalidate".
+- **Round trips.** For each fixture message, validated form values make a message that survives the wire encoding, and a decoded message is valid form input.
+- **Properties.** fast-check builds a message with random string, int32, or repeated rules in memory, evaluates the code that each emitter writes, and compares the verdict with `@bufbuild/protovalidate` for random values. A case counts only when the plugin supports every rule and protovalidate can compile them. Set `PBT_RUNS` for a longer search.
 - **Types.** `tsc` checks that the output type of each generated schema is assignable to `MessageInitShape`.
+
+The plugin has no state, so the tests have no state machine model. protovalidate is the model: the behavior table and the properties both check the plugin against it.
+
+### Mutation testing
+
+`pnpm --filter protoc-gen-pvschema-ts run mutation` runs [fallow](https://fallow.tools/) on the plugin source. It changes the code in small ways and reports each change that no test detects. A run takes about 8 minutes, so CI does not run it.
+
+The score was 94% on 1,391 mutants when the tests in this section were written: 1,282 killed, 86 survived, and 20 in lines that no test runs. The remaining ones are mostly guards for input that the protobuf compiler does not produce.
 
 ## CI
 
-`.github/workflows/ci.yml` has two jobs.
+- `ci.yml` runs the format check, the linter, the build, the regeneration check, the type check, and the tests on Node 26.
+- `docs-site.yml` builds the documentation site and deploys it to GitHub Pages on a push to `main`.
+- `release.yml` runs [Changesets](https://github.com/changesets/changesets). It keeps a pull request that bumps the version and writes the changelog. When that pull request merges, it publishes the plugin to npm.
 
-- `check` runs the format check, the linter, the type check, the build, and the tests on Node 26.
-- `plugin-runtime` builds the binary on Node 26, generates the fixtures with it on Node 22 and Node 24, and compares the result with the committed output.
-
-Actions are pinned to commit SHAs. The only permission is `contents: read`.
-A release workflow comes later, when there is something to publish.
+Actions are pinned to commit SHAs, and Renovate updates them. A workflow has only the permissions that it needs.
 
 ## Example
 

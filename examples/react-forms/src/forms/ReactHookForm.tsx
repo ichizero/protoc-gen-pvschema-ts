@@ -34,7 +34,13 @@ export function ReactHookForm({ title, lang, labels, resolver }: Props) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={title}>
+    <form
+      onSubmit={(event) => {
+        void onSubmit(event);
+      }}
+      noValidate
+      aria-label={title}
+    >
       <h2>{title}</h2>
 
       <label>

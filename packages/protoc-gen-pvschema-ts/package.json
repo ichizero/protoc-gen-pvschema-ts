@@ -2,6 +2,16 @@
   "name": "protoc-gen-pvschema-ts",
   "version": "0.0.0",
   "description": "protoc plugin that generates Valibot and Zod schemas from protovalidate rules",
+  "keywords": [
+    "buf",
+    "protobuf",
+    "protoc-plugin",
+    "protovalidate",
+    "valibot",
+    "validation",
+    "zod"
+  ],
+  "homepage": "https://ichizero.github.io/protoc-gen-pvschema-ts/",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -16,11 +26,17 @@
     "dist"
   ],
   "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "typecheck": "tsc --project tsconfig.json",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "generate": "cd testdata && buf generate && buf generate --template buf.gen.unsupported.yaml"
+    "test": "vitest run",
+    "generate": "cd testdata && buf generate && buf generate --template buf.gen.unsupported.yaml",
+    "prepack": "pnpm run build",
+    "mutation": "fallow mutation src/build-ir.ts src/emit-valibot.ts src/emit-zod.ts src/emitter.ts src/options.ts src/plugin.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "catalog:",
@@ -31,11 +47,14 @@
     "@bufbuild/buf": "catalog:",
     "@bufbuild/protoc-gen-es": "catalog:",
     "@types/node": "catalog:",
+    "fallow": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:",
     "valibot": "catalog:",
+    "vitest": "catalog:",
     "zod": "catalog:"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   }
 }

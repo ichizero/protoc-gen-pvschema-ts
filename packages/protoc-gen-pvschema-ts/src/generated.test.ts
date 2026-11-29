@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import {
   create,
   type DescMessage,
@@ -9,9 +7,11 @@ import {
   toBinary,
 } from "@bufbuild/protobuf";
 import { createValidator } from "@bufbuild/protovalidate";
+import { expect, test } from "vitest";
 import * as v from "valibot";
 import type * as z from "zod";
 import type * as zm from "zod/mini";
+import { AllTypesSchema, CoverageSchema } from "../testdata/gen/es/pvschema/test/v1/coverage_pb.js";
 import { EdgeSchema } from "../testdata/gen/es/pvschema/test/v1/edge_pb.js";
 import {
   CollectionsSchema,
@@ -19,12 +19,15 @@ import {
   StringsSchema,
 } from "../testdata/gen/es/pvschema/test/v1/rules_pb.js";
 import { StructureSchema, TreeSchema } from "../testdata/gen/es/pvschema/test/v1/structure_pb.js";
+import * as coverageValibot from "../testdata/gen/valibot/pvschema/test/v1/coverage_pvschema.ts";
 import * as edgeValibot from "../testdata/gen/valibot/pvschema/test/v1/edge_pvschema.ts";
 import * as rulesValibot from "../testdata/gen/valibot/pvschema/test/v1/rules_pvschema.ts";
 import * as structureValibot from "../testdata/gen/valibot/pvschema/test/v1/structure_pvschema.ts";
+import * as coverageZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/coverage_pvschema.ts";
 import * as edgeZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/edge_pvschema.ts";
 import * as rulesZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/rules_pvschema.ts";
 import * as structureZodMini from "../testdata/gen/zod-mini/pvschema/test/v1/structure_pvschema.ts";
+import * as coverageZod from "../testdata/gen/zod/pvschema/test/v1/coverage_pvschema.ts";
 import * as edgeZod from "../testdata/gen/zod/pvschema/test/v1/edge_pvschema.ts";
 import * as rulesZod from "../testdata/gen/zod/pvschema/test/v1/rules_pvschema.ts";
 import * as structureZod from "../testdata/gen/zod/pvschema/test/v1/structure_pvschema.ts";
@@ -34,11 +37,11 @@ type Verdict = "valid" | "invalid";
 type Case = {
   name: string;
   patch: Record<string, unknown>;
-  expect: Verdict;
-  /** What the Valibot schema decides, when it differs from `expect`. */
+  expected: Verdict;
+  /** What the Valibot schema decides, when it differs from `expected`. */
   valibot?: Verdict;
   /**
-   * What protovalidate decides, when it differs from `expect`.
+   * What protovalidate decides, when it differs from `expected`.
    * "untyped" marks a value that the protobuf types cannot hold, so protovalidate never sees it.
    */
   protovalidate?: Verdict | "untyped";
@@ -56,17 +59,17 @@ type Suite = {
 const valid = (name: string, patch: Record<string, unknown>): Case => ({
   name,
   patch,
-  expect: "valid",
+  expected: "valid",
 });
 const invalid = (name: string, patch: Record<string, unknown>): Case => ({
   name,
   patch,
-  expect: "invalid",
+  expected: "invalid",
 });
 const untyped = (name: string, patch: Record<string, unknown>): Case => ({
   name,
   patch,
-  expect: "invalid",
+  expected: "invalid",
   protovalidate: "untyped",
 });
 
@@ -129,7 +132,7 @@ const suites: Record<string, Suite> = {
       {
         name: "min_len counts code points, Valibot counts UTF-16 code units",
         patch: { minMax: "😀" },
-        expect: "invalid",
+        expected: "invalid",
         valibot: "valid",
       },
     ],
@@ -268,7 +271,7 @@ const suites: Record<string, Suite> = {
       {
         name: "mutually recursive, which protovalidate-es 1.3.0 does not descend into",
         patch: { leaf: { parent: { label: "", children: [] } } },
-        expect: "invalid",
+        expected: "invalid",
         protovalidate: "valid",
       },
     ],
@@ -312,13 +315,13 @@ const suites: Record<string, Suite> = {
       {
         name: "float at the bound, which protovalidate-es compares without rounding to 32 bits",
         patch: { ratio: 0.1 },
-        expect: "valid",
+        expected: "valid",
         protovalidate: "invalid",
       },
       {
         name: "IGNORE_IF_ZERO_VALUE on a repeated field leaves its rules out",
         patch: { ignoreZeroList: ["a"] },
-        expect: "valid",
+        expected: "valid",
         protovalidate: "invalid",
       },
       invalid("IGNORE_IF_ZERO_VALUE does nothing on a oneof member", {
@@ -329,6 +332,113 @@ const suites: Record<string, Suite> = {
       invalid("uuid", { guid: "x" }),
     ],
   },
+  Coverage: {
+    desc: CoverageSchema,
+    valibot: coverageValibot.CoverageValidationSchema,
+    zod: coverageZod.CoverageValidationSchema,
+    zodMini: coverageZodMini.CoverageValidationSchema,
+    base: {
+      plainBool: false,
+      exampleBool: false,
+      lenBytes: "abc",
+      unsignedString: "1",
+      requiredBig: 1n,
+      requiredBool: true,
+      requiredMap: { a: "b" },
+      ignoreZeroBig: 0n,
+      ignoreZeroPlain: "",
+      enumNotIn: 0,
+      enumExample: 0,
+      intExample: 0,
+      floatIn: 0.5,
+      bytesExample: new Uint8Array(0),
+      requiredList: [new Uint8Array(1)],
+      requiredBytes: new Uint8Array(1),
+      requiredEnum: 1,
+    },
+    cases: [
+      valid("base", {}),
+      untyped("bool from string", { plainBool: "true" }),
+      invalid("len_bytes", { lenBytes: "ab" }),
+      valid("len_bytes counts UTF-8 bytes", { lenBytes: "あ" }),
+      untyped("negative unsigned int64 string", { unsignedString: "-1" }),
+      invalid("required int64", { requiredBig: 0n }),
+      invalid("required bool", { requiredBool: false }),
+      invalid("required map", { requiredMap: {} }),
+      valid("int64 above the bound", { ignoreZeroBig: 6n }),
+      invalid("int64 at the bound", { ignoreZeroBig: 5n }),
+      valid("any value without rules", { ignoreZeroPlain: "x" }),
+      invalid("enum not_in", { enumNotIn: 1 }),
+      valid("enum not_in accepts an undefined number", { enumNotIn: 99 }),
+      invalid("float in", { floatIn: 0.3 }),
+      {
+        name: "float in, which protovalidate-es compares without rounding to 32 bits",
+        patch: { floatIn: 0.1 },
+        expected: "valid",
+        protovalidate: "invalid",
+      },
+      invalid("required repeated", { requiredList: [] }),
+      invalid("required bytes", { requiredBytes: new Uint8Array(0) }),
+      invalid("required enum", { requiredEnum: 0 }),
+      invalid("required enum with defined_only", { requiredEnum: 9 }),
+    ],
+  },
+  AllTypes: {
+    desc: AllTypesSchema,
+    valibot: coverageValibot.AllTypesValidationSchema,
+    zod: coverageZod.AllTypesValidationSchema,
+    zodMini: coverageZodMini.AllTypesValidationSchema,
+    base: {
+      doubleValue: 1.5,
+      floatValue: 1.5,
+      int32Value: 1,
+      sint32Value: 1,
+      sfixed32Value: 1,
+      uint32Value: 1,
+      fixed32Value: 1,
+      int64Value: 1n,
+      sint64Value: 1n,
+      sfixed64Value: 1n,
+      uint64Value: 1n,
+      fixed64Value: 1n,
+      falseOnly: false,
+      notEmail: "not an email",
+      enumConst: 2,
+      enumMap: {},
+      notUnique: ["a", "a"],
+    },
+    cases: [
+      valid("base", {}),
+      invalid("doubleValue at the bound", { doubleValue: 0 }),
+      invalid("floatValue at the bound", { floatValue: 0 }),
+      invalid("int32Value at the bound", { int32Value: 0 }),
+      invalid("sint32Value at the bound", { sint32Value: 0 }),
+      invalid("sfixed32Value at the bound", { sfixed32Value: 0 }),
+      invalid("uint32Value at the bound", { uint32Value: 0 }),
+      invalid("fixed32Value at the bound", { fixed32Value: 0 }),
+      invalid("sint64Value at the bound", { sint64Value: 0n }),
+      invalid("sfixed64Value at the bound", { sfixed64Value: 0n }),
+      invalid("uint64Value at the bound", { uint64Value: 0n }),
+      invalid("int64 in", { int64Value: 3n }),
+      invalid("fixed64 at the bound", { fixed64Value: 10n }),
+      invalid("bool const false", { falseOnly: true }),
+      invalid("enum const", { enumConst: 1 }),
+      invalid("enum map values", { enumMap: { key: 9 } }),
+      valid("double wrapper", { doubleWrapper: 1.5 }),
+      invalid("double wrapper rule", { doubleWrapper: 0 }),
+      invalid("float wrapper rule", { floatWrapper: 0 }),
+      invalid("int64 wrapper rule", { int64Wrapper: 0n }),
+      invalid("uint64 wrapper rule", { uint64Wrapper: 0n }),
+      invalid("int32 wrapper rule", { int32Wrapper: 0 }),
+      invalid("uint32 wrapper rule", { uint32Wrapper: 0 }),
+      invalid("bool wrapper rule", { boolWrapper: false }),
+      invalid("string wrapper rule", { stringWrapper: "" }),
+      invalid("bytes wrapper rule", { bytesWrapper: new Uint8Array(0) }),
+      valid("empty", { empty: {} }),
+      valid("any", { any: { typeUrl: "type.googleapis.com/x", value: new Uint8Array(1) } }),
+      untyped("any without bytes", { any: { typeUrl: "x", value: "y" } }),
+    ],
+  },
 };
 
 const validator = createValidator();
@@ -336,16 +446,22 @@ const validator = createValidator();
 const verdict = (success: boolean): Verdict => (success ? "valid" : "invalid");
 
 for (const [message, suite] of Object.entries(suites)) {
-  for (const { name, patch, expect, valibot = expect, protovalidate = expect } of suite.cases) {
+  for (const {
+    name,
+    patch,
+    expected,
+    valibot = expected,
+    protovalidate = expected,
+  } of suite.cases) {
     const value = { ...suite.base, ...patch };
 
     test(`${message}: ${name}`, () => {
-      assert.equal(verdict(v.safeParse(suite.valibot, value).success), valibot, "valibot");
-      assert.equal(verdict(suite.zod.safeParse(value).success), expect, "zod");
-      assert.equal(verdict(suite.zodMini.safeParse(value).success), expect, "zod/mini");
+      expect(verdict(v.safeParse(suite.valibot, value).success), "valibot").toBe(valibot);
+      expect(verdict(suite.zod.safeParse(value).success), "zod").toBe(expected);
+      expect(verdict(suite.zodMini.safeParse(value).success), "zod/mini").toBe(expected);
       if (protovalidate !== "untyped") {
         const result = validator.validate(suite.desc, create(suite.desc, value));
-        assert.equal(verdict(result.kind === "valid"), protovalidate, "protovalidate");
+        expect(verdict(result.kind === "valid"), "protovalidate").toBe(protovalidate);
       }
     });
   }
@@ -371,6 +487,21 @@ const filled: Record<string, Record<string, unknown>> = {
   },
   Tree: { children: [{ label: "child", children: [validTree] }], leaf: { parent: validTree } },
   Edge: { ignored: { name: "" }, keyed: { a: 1 }, choice: { case: "text", value: "abc" } },
+  Coverage: { plainBool: true, unsignedString: "18446744073709551615", ignoreZeroBig: 6n },
+  AllTypes: {
+    enumMap: { key: 1 },
+    doubleWrapper: 1.5,
+    floatWrapper: 1.5,
+    int64Wrapper: 1n,
+    uint64Wrapper: 1n,
+    int32Wrapper: 1,
+    uint32Wrapper: 1,
+    boolWrapper: true,
+    stringWrapper: "a",
+    bytesWrapper: new Uint8Array(1),
+    empty: {},
+    any: { typeUrl: "type.googleapis.com/x", value: new Uint8Array(1) },
+  },
 };
 
 for (const [message, suite] of Object.entries(suites)) {
@@ -385,44 +516,44 @@ for (const [message, suite] of Object.entries(suites)) {
     test(`${message}: form values become a message that survives the wire (${lib})`, () => {
       const sent = create(suite.desc, parse(value) as MessageInitShape<typeof suite.desc>);
       const received = fromBinary(suite.desc, toBinary(suite.desc, sent));
-      assert.ok(equals(suite.desc, sent, received));
-      assert.ok(
+      expect(equals(suite.desc, sent, received)).toBe(true);
+      expect(
         equals(suite.desc, sent, create(suite.desc, value)),
         "the schema changed the values",
-      );
+      ).toBe(true);
     });
 
     test(`${message}: a received message is valid form input (${lib})`, () => {
       const received = fromBinary(suite.desc, toBinary(suite.desc, create(suite.desc, value)));
       const formValues = parse(received);
-      assert.equal(Object.hasOwn(formValues as object, "$typeName"), false);
+      expect(formValues).not.toHaveProperty("$typeName");
       const sentAgain = create(suite.desc, formValues as MessageInitShape<typeof suite.desc>);
-      assert.ok(equals(suite.desc, sentAgain, received));
+      expect(equals(suite.desc, sentAgain, received)).toBe(true);
     });
   }
 }
 
 test("issue paths point at the failing field", () => {
   const value = {
-    ...suites.Structure?.base,
+    ...suites["Structure"]?.base,
     list: [{ name: "a" }, { name: "" }],
     contact: { case: "phone", value: "12" },
   };
   const valibot = v.safeParse(structureValibot.StructureValidationSchema, value);
-  assert.deepEqual(
-    valibot.issues?.map((issue) => v.getDotPath(issue)),
-    ["list.1.name", "contact.value"],
-  );
+  expect(valibot.issues?.map((issue) => v.getDotPath(issue))).toEqual([
+    "list.1.name",
+    "contact.value",
+  ]);
   const zod = structureZod.StructureValidationSchema.safeParse(value);
-  assert.deepEqual(
-    zod.error?.issues.map((issue) => issue.path.join(".")),
-    ["list.1.name", "contact.value"],
-  );
+  expect(zod.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+    "list.1.name",
+    "contact.value",
+  ]);
 });
 
 test("a validated value creates a message", () => {
   const parsed = v.parse(rulesValibot.StringsValidationSchema, validStrings);
-  assert.equal(create(StringsSchema, parsed).minMax, "ab");
+  expect(create(StringsSchema, parsed).minMax).toBe("ab");
 });
 
 type Assignable<Output, Init> = [Output] extends [Init] ? true : false;
@@ -498,6 +629,22 @@ export type OutputsAreInitShapes = [
     zm.infer<typeof edgeZodMini.EdgeValidationSchema>,
     MessageInitShape<typeof EdgeSchema>
   >,
+  Assignable<
+    v.InferOutput<typeof coverageValibot.AllTypesValidationSchema>,
+    MessageInitShape<typeof AllTypesSchema>
+  >,
+  Assignable<
+    z.infer<typeof coverageZod.AllTypesValidationSchema>,
+    MessageInitShape<typeof AllTypesSchema>
+  >,
+  Assignable<
+    v.InferOutput<typeof coverageValibot.CoverageValidationSchema>,
+    MessageInitShape<typeof CoverageSchema>
+  >,
+  Assignable<
+    z.infer<typeof coverageZod.CoverageValidationSchema>,
+    MessageInitShape<typeof CoverageSchema>
+  >,
 ] extends true[]
   ? true
   : never;
@@ -506,10 +653,13 @@ export const outputsAreInitShapes: OutputsAreInitShapes = true;
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
-/** Each generated `Input` type is the input type of its schema. */
-export const inputTypesMatch: Same<
-  rulesValibot.StringsInput,
-  v.InferInput<typeof rulesValibot.StringsValidationSchema>
-> &
-  Same<rulesZod.StringsInput, z.input<typeof rulesZod.StringsValidationSchema>> &
-  Same<rulesZodMini.StringsInput, zm.input<typeof rulesZodMini.StringsValidationSchema>> = true;
+/** Each generated `Input` type is the input type of its schema. A `false` entry fails the type check. */
+export type InputTypesMatch = [
+  Same<rulesValibot.StringsInput, v.InferInput<typeof rulesValibot.StringsValidationSchema>>,
+  Same<rulesZod.StringsInput, z.input<typeof rulesZod.StringsValidationSchema>>,
+  Same<rulesZodMini.StringsInput, zm.input<typeof rulesZodMini.StringsValidationSchema>>,
+] extends true[]
+  ? true
+  : never;
+
+export const inputTypesMatch: InputTypesMatch = true;

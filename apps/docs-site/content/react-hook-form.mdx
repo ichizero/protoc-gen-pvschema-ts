@@ -47,14 +47,14 @@ export function toOptionalInt(value: string): number | string | undefined {
   if (value === "") {
     return undefined;
   }
-  return /^-?[0-9]+$/.test(value) ? Number(value) : value;
+  return /^-?[0-9]+$/u.test(value) ? Number(value) : value;
 }
 
 export function toBigInt(value: string | bigint): bigint | string {
   if (typeof value === "bigint") {
     return value;
   }
-  return /^-?[0-9]+$/.test(value) ? BigInt(value) : value;
+  return /^-?[0-9]+$/u.test(value) ? BigInt(value) : value;
 }
 ```
 

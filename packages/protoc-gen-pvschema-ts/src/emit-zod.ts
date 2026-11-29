@@ -56,7 +56,7 @@ function memberSchema(member: Member, resolve: ResolveRef): Printable {
 }
 
 function withChecks(base: Printable, checks: Check[]): Printable {
-  const calls = checks.map(check).filter((call) => call !== undefined);
+  const calls = checks.map((item) => check(item)).filter((call) => call !== undefined);
   return calls.length === 0 ? base : [base, ".check(", calls.join(", "), ")"];
 }
 

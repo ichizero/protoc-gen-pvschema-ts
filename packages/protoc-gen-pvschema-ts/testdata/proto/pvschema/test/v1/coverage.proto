@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package pvschema.test.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
+import "pvschema/test/v1/rules.proto";
+
+// Cases that the other fixtures do not reach.
+message Coverage {
+  bool plain_bool = 1;
+  bool example_bool = 2 [(buf.validate.field).bool.example = true];
+  string len_bytes = 3 [(buf.validate.field).string.len_bytes = 3];
+  uint64 unsigned_string = 4 [jstype = JS_STRING];
+  int64 required_big = 5 [(buf.validate.field).required = true];
+  bool required_bool = 6 [(buf.validate.field).required = true];
+  map<string, string> required_map = 7 [(buf.validate.field).required = true];
+  int64 ignore_zero_big = 8 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    int64: {gt: 5}
+  }];
+  string ignore_zero_plain = 9 [(buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE];
+  Color enum_not_in = 10 [(buf.validate.field).enum = {
+    not_in: [1]
+  }];
+  Color enum_example = 11 [(buf.validate.field).enum.example = 1];
+  int32 int_example = 12 [(buf.validate.field).int32.example = 1];
+  float float_in = 13 [(buf.validate.field).float = {
+    in: [
+      0.1,
+      0.5
+    ]
+  }];
+  bytes bytes_example = 14 [(buf.validate.field).bytes.example = "a"];
+  repeated bytes required_list = 15 [(buf.validate.field).required = true];
+  bytes required_bytes = 16 [(buf.validate.field).required = true];
+  Color required_enum = 17 [
+    (buf.validate.field).enum = {defined_only: true},
+    (buf.validate.field).required = true
+  ];
+}
+
+// Every numeric type with a rule, every wrapper, and the remaining well-known types.
+message AllTypes {
+  double double_value = 1 [(buf.validate.field).double = {
+    gt: 0
+    finite: false
+  }];
+  float float_value = 2 [(buf.validate.field).float.gt = 0];
+  int32 int32_value = 3 [(buf.validate.field).int32.gt = 0];
+  sint32 sint32_value = 4 [(buf.validate.field).sint32.gt = 0];
+  sfixed32 sfixed32_value = 5 [(buf.validate.field).sfixed32.gt = 0];
+  uint32 uint32_value = 6 [(buf.validate.field).uint32.gt = 0];
+  fixed32 fixed32_value = 7 [(buf.validate.field).fixed32.gt = 0];
+  int64 int64_value = 8 [(buf.validate.field).int64 = {
+    in: [
+      1,
+      2
+    ]
+  }];
+  sint64 sint64_value = 9 [(buf.validate.field).sint64.gt = 0];
+  sfixed64 sfixed64_value = 10 [(buf.validate.field).sfixed64.gt = 0];
+  uint64 uint64_value = 11 [(buf.validate.field).uint64.gt = 0];
+  fixed64 fixed64_value = 12 [(buf.validate.field).fixed64.lt = 10];
+  bool false_only = 13 [(buf.validate.field).bool.const = false];
+  string not_email = 14 [(buf.validate.field).string.email = false];
+  Color enum_const = 15 [(buf.validate.field).enum.const = 2];
+  map<string, Color> enum_map = 16 [(buf.validate.field).map.values.enum.defined_only = true];
+  repeated string not_unique = 17 [(buf.validate.field).repeated.unique = false];
+
+  google.protobuf.DoubleValue double_wrapper = 20 [(buf.validate.field).double.gt = 0];
+  google.protobuf.FloatValue float_wrapper = 21 [(buf.validate.field).float.gt = 0];
+  google.protobuf.Int64Value int64_wrapper = 22 [(buf.validate.field).int64.gt = 0];
+  google.protobuf.UInt64Value uint64_wrapper = 23 [(buf.validate.field).uint64.gt = 0];
+  google.protobuf.Int32Value int32_wrapper = 24 [(buf.validate.field).int32.gt = 0];
+  google.protobuf.UInt32Value uint32_wrapper = 25 [(buf.validate.field).uint32.gt = 0];
+  google.protobuf.BoolValue bool_wrapper = 26 [(buf.validate.field).bool.const = true];
+  google.protobuf.StringValue string_wrapper = 27 [(buf.validate.field).string.min_len = 1];
+  google.protobuf.BytesValue bytes_wrapper = 28 [(buf.validate.field).bytes.min_len = 1];
+  google.protobuf.Empty empty = 29;
+  google.protobuf.Any any = 30;
+}

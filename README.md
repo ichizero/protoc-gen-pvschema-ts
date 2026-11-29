@@ -8,9 +8,13 @@ The generated schemas validate the init shape of [protobuf-es](https://github.co
 The schemas use the standard actions of each library, so the message customization and the locales of Valibot and Zod apply.
 The plugin does not support CEL rules.
 
-The package is not published to npm yet.
-
 ## Usage
+
+The plugin needs Node.js 24 or later.
+
+```bash
+npm install --save-dev protoc-gen-pvschema-ts
+```
 
 Add the plugin to `buf.gen.yaml` next to `protoc-gen-es`. Set `lib` to `valibot`, `zod`, or `zod-mini`.
 
@@ -119,7 +123,25 @@ pnpm install
 pnpm run check
 ```
 
-`pnpm run check` runs the format check, the linter, the type check, the build, and the tests.
+`pnpm run check` runs the format check, the build, the linter, the type check, and the tests.
+
+The property tests run 200 cases for each property. Set `PBT_RUNS` for a longer search.
+
+```bash
+PBT_RUNS=5000 pnpm --filter protoc-gen-pvschema-ts run test
+```
+
+Mutation testing takes about 8 minutes and needs a clean working tree.
+
+```bash
+pnpm --filter protoc-gen-pvschema-ts run mutation
+```
+
+A change to the published plugin needs a changeset.
+
+```bash
+pnpm changeset
+```
 
 After you change the plugin output, regenerate the committed fixtures. `buf` needs network access to `buf.build`.
 
