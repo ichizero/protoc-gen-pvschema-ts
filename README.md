@@ -125,6 +125,24 @@ pnpm run check
 
 `pnpm run check` runs the format check, the linter, the type check, the build, and the tests.
 
+The property tests run 200 cases for each property. Set `PBT_RUNS` for a longer search.
+
+```bash
+PBT_RUNS=5000 pnpm --filter protoc-gen-pvschema-ts run test
+```
+
+Mutation testing takes about 8 minutes and needs a clean working tree.
+
+```bash
+pnpm --filter protoc-gen-pvschema-ts run mutation
+```
+
+A change to the published plugin needs a changeset.
+
+```bash
+pnpm changeset
+```
+
 After you change the plugin output, regenerate the committed fixtures. `buf` needs network access to `buf.build`.
 
 ```bash

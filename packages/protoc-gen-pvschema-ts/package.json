@@ -35,7 +35,8 @@
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run",
     "generate": "cd testdata && buf generate && buf generate --template buf.gen.unsupported.yaml",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build",
+    "mutation": "fallow mutation src/build-ir.ts src/emit-valibot.ts src/emit-zod.ts src/emitter.ts src/options.ts src/plugin.ts"
   },
   "dependencies": {
     "@bufbuild/protobuf": "catalog:",
@@ -46,6 +47,7 @@
     "@bufbuild/buf": "catalog:",
     "@bufbuild/protoc-gen-es": "catalog:",
     "@types/node": "catalog:",
+    "fallow": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:",
     "valibot": "catalog:",
