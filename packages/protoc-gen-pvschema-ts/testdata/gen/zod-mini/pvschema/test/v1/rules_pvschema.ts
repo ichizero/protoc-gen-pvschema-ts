@@ -4,7 +4,7 @@
 
 import * as z from "zod/mini";
 
-export const StringsZodSchema = z.object({
+export const StringsValidationSchema = z.object({
   minMax: z.string().check(z.minLength(2), z.maxLength(5)),
   len: z.string().check(z.length(3)),
   pattern: z.string().check(z.regex(new RegExp("^[a-z]+/[0-9]+$", "u"))),
@@ -25,7 +25,10 @@ export const StringsZodSchema = z.object({
   ulid: z.string().check(z.ulid()),
 });
 
-export const NumbersZodSchema = z.object({
+/** The value that a form holds before validation. */
+export type StringsInput = z.input<typeof StringsValidationSchema>;
+
+export const NumbersValidationSchema = z.object({
   int32Range: z.int32().check(z.lt(10), z.gte(1)),
   uint32Exclusive: z.uint32().check(z.lte(10), z.gt(1)),
   int64Range: z.int64().check(z.lte(10n), z.gte(1n)),
@@ -42,7 +45,10 @@ export const NumbersZodSchema = z.object({
   asString: z.string().check(z.regex(/^-?[0-9]+$/)),
 });
 
-export const CollectionsZodSchema = z.object({
+/** The value that a form holds before validation. */
+export type NumbersInput = z.input<typeof NumbersValidationSchema>;
+
+export const CollectionsValidationSchema = z.object({
   tags: z.array(z.string().check(z.minLength(2))).check(z.minLength(1), z.maxLength(3), z.refine((items) => new Set(items).size === items.length)),
   scores: z.record(z.string().check(z.minLength(2)), z.int32().check(z.gte(0))).check(z.refine((value) => Object.keys(value).length >= 1), z.refine((value) => Object.keys(value).length <= 2)),
   defined: z.literal([0, 1, 2, 3]),
@@ -53,3 +59,6 @@ export const CollectionsZodSchema = z.object({
   byNumber: z.record(z.string(), z.string()),
   ids: z.array(z.int64()).check(z.refine((items) => new Set(items).size === items.length)),
 });
+
+/** The value that a form holds before validation. */
+export type CollectionsInput = z.input<typeof CollectionsValidationSchema>;

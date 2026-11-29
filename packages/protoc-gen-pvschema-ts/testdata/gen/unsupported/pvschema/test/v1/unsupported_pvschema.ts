@@ -12,7 +12,7 @@ import * as v from "valibot";
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.multiline_pattern: string.pattern (not a valid JavaScript regular expression: Invalid regular expression: /( foo/u: Unterminated group)
 // Skipped unsupported rule on pvschema.test.v1.Unsupported.unique_bytes: repeated.unique on bytes
 
-export const UnsupportedValibotSchema = v.object({
+export const UnsupportedValidationSchema = v.object({
   name: v.string(),
   host: v.string(),
   at: v.optional(v.object({ seconds: v.bigint(), nanos: v.pipe(v.number(), v.integer()) })),
@@ -22,3 +22,6 @@ export const UnsupportedValibotSchema = v.object({
   multilinePattern: v.string(),
   uniqueBytes: v.array(v.instance(Uint8Array)),
 });
+
+/** The value that a form holds before validation. */
+export type UnsupportedInput = v.InferInput<typeof UnsupportedValidationSchema>;

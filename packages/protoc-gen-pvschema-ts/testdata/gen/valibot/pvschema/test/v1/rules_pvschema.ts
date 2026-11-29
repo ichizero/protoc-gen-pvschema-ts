@@ -4,7 +4,7 @@
 
 import * as v from "valibot";
 
-export const StringsValibotSchema = v.object({
+export const StringsValidationSchema = v.object({
   minMax: v.pipe(v.string(), v.minLength(2), v.maxLength(5)),
   len: v.pipe(v.string(), v.length(3)),
   pattern: v.pipe(v.string(), v.regex(new RegExp("^[a-z]+/[0-9]+$", "u"))),
@@ -25,7 +25,10 @@ export const StringsValibotSchema = v.object({
   ulid: v.pipe(v.string(), v.ulid()),
 });
 
-export const NumbersValibotSchema = v.object({
+/** The value that a form holds before validation. */
+export type StringsInput = v.InferInput<typeof StringsValidationSchema>;
+
+export const NumbersValidationSchema = v.object({
   int32Range: v.pipe(v.number(), v.integer(), v.ltValue(10), v.minValue(1)),
   uint32Exclusive: v.pipe(v.number(), v.integer(), v.maxValue(10), v.gtValue(1)),
   int64Range: v.pipe(v.bigint(), v.maxValue(10n), v.minValue(1n)),
@@ -42,7 +45,10 @@ export const NumbersValibotSchema = v.object({
   asString: v.pipe(v.string(), v.regex(/^-?[0-9]+$/)),
 });
 
-export const CollectionsValibotSchema = v.object({
+/** The value that a form holds before validation. */
+export type NumbersInput = v.InferInput<typeof NumbersValidationSchema>;
+
+export const CollectionsValidationSchema = v.object({
   tags: v.pipe(v.array(v.pipe(v.string(), v.minLength(2))), v.minLength(1), v.maxLength(3), v.check((items) => new Set(items).size === items.length)),
   scores: v.pipe(v.record(v.pipe(v.string(), v.minLength(2)), v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.minValue(0))), v.minEntries(1), v.maxEntries(2)),
   defined: v.picklist([0, 1, 2, 3]),
@@ -53,3 +59,6 @@ export const CollectionsValibotSchema = v.object({
   byNumber: v.record(v.string(), v.string()),
   ids: v.pipe(v.array(v.pipe(v.bigint(), v.minValue(-9223372036854775808n), v.maxValue(9223372036854775807n))), v.check((items) => new Set(items).size === items.length)),
 });
+
+/** The value that a form holds before validation. */
+export type CollectionsInput = v.InferInput<typeof CollectionsValidationSchema>;

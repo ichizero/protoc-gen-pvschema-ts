@@ -7,16 +7,16 @@ import "./demo.css";
 import { FormischForm } from "./forms/FormischForm";
 import { ReactHookForm } from "./forms/ReactHookForm";
 import { TanStackForm } from "./forms/TanStackForm";
-import { CreateUserRequestValibotSchema } from "./gen/example/v1/user_valibot";
-import { CreateUserRequestZodSchema } from "./gen/example/v1/user_zod";
+import { CreateUserRequestValidationSchema as valibotSchema } from "./gen/valibot/example/v1/user_pvschema";
+import { CreateUserRequestValidationSchema as zodSchema } from "./gen/zod/example/v1/user_pvschema";
 import { applyLang, labels, type Lang, langs } from "./i18n";
 
 const libraries = ["react-hook-form", "TanStack Form", "Formisch"] as const;
 
 type Library = (typeof libraries)[number];
 
-const valibotResolverForForm = valibotResolver(CreateUserRequestValibotSchema);
-const zodResolverForForm = zodResolver(CreateUserRequestZodSchema);
+const valibotResolverForForm = valibotResolver(valibotSchema);
+const zodResolverForForm = zodResolver(zodSchema);
 
 const defaultLang: Lang = "en";
 applyLang(defaultLang);
@@ -66,8 +66,8 @@ export function Demo() {
         )}
         {library === "TanStack Form" && (
           <>
-            <TanStackForm title="Valibot" {...shared} schema={CreateUserRequestValibotSchema} />
-            <TanStackForm title="Zod" {...shared} schema={CreateUserRequestZodSchema} />
+            <TanStackForm title="Valibot" {...shared} schema={valibotSchema} />
+            <TanStackForm title="Zod" {...shared} schema={zodSchema} />
           </>
         )}
         {library === "Formisch" && <FormischForm title="Valibot" {...shared} />}

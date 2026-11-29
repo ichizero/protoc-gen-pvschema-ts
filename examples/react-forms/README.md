@@ -29,7 +29,7 @@ pnpm --filter example-react-forms run dev
 | File                          | What it shows                                                                                                                    |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `proto/example/v1/user.proto` | The message and its protovalidate rules.                                                                                         |
-| `buf.gen.yaml`                | `protoc-gen-es` and this plugin, once with `lib=valibot` and once with `lib=zod-mini`.                                           |
+| `buf.gen.yaml`                | `protoc-gen-es` and this plugin, once with `lib=valibot` and once with `lib=zod-mini`, each in its own directory.                |
 | `src/gen/`                    | The generated message and schemas, committed.                                                                                    |
 | `src/Demo.tsx`                | The form library select, the language select, and the forms. The documentation site imports this component for its live example. |
 | `src/forms/`                  | One file for each form library.                                                                                                  |

@@ -13,15 +13,16 @@ Pass the generated schema to the resolver of the library.
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { useForm } from "react-hook-form";
-import type * as v from "valibot";
 import { CreateUserRequestSchema } from "./gen/example/v1/user_pb";
-import { CreateUserRequestValibotSchema } from "./gen/example/v1/user_valibot";
+import {
+  type CreateUserRequestInput,
+  CreateUserRequestValidationSchema,
+} from "./gen/example/v1/user_pvschema";
 
-type FormInput = v.InferInput<typeof CreateUserRequestValibotSchema>;
 type FormOutput = MessageInitShape<typeof CreateUserRequestSchema>;
 
-const form = useForm<FormInput, unknown, FormOutput>({
-  resolver: valibotResolver(CreateUserRequestValibotSchema),
+const form = useForm<CreateUserRequestInput, unknown, FormOutput>({
+  resolver: valibotResolver(CreateUserRequestValidationSchema),
 });
 ```
 

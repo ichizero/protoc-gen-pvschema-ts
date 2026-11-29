@@ -4,7 +4,7 @@
 
 import * as v from "valibot";
 
-export const CreateUserRequestValibotSchema = v.object({
+export const CreateUserRequestValidationSchema = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(20)),
   email: v.pipe(v.string(), v.email()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
@@ -18,3 +18,6 @@ export const CreateUserRequestValibotSchema = v.object({
   ]), { case: undefined }),
   agreed: v.literal(true),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = v.InferInput<typeof CreateUserRequestValidationSchema>;

@@ -15,9 +15,9 @@ A generated schema validates the init shape of [protobuf-es](https://github.com/
 import { create } from "@bufbuild/protobuf";
 import * as v from "valibot";
 import { CreateUserRequestSchema } from "./gen/example/v1/user_pb";
-import { CreateUserRequestValibotSchema } from "./gen/example/v1/user_valibot";
+import { CreateUserRequestValidationSchema } from "./gen/example/v1/user_pvschema";
 
-const values = v.parse(CreateUserRequestValibotSchema, formValues);
+const values = v.parse(CreateUserRequestValidationSchema, formValues);
 const request = create(CreateUserRequestSchema, values);
 ```
 

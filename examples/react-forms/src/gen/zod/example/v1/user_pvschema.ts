@@ -4,7 +4,7 @@
 
 import * as z from "zod/mini";
 
-export const CreateUserRequestZodSchema = z.object({
+export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(20)),
   email: z.string().check(z.email()),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
@@ -18,3 +18,6 @@ export const CreateUserRequestZodSchema = z.object({
   ]), { case: undefined }),
   agreed: z.literal(true),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = z.input<typeof CreateUserRequestValidationSchema>;

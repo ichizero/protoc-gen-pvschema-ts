@@ -1,11 +1,10 @@
 import { create, type MessageInitShape, toJsonString } from "@bufbuild/protobuf";
-import type * as v from "valibot";
 import { CreateUserRequestSchema } from "../gen/example/v1/user_pb";
-import type { CreateUserRequestValibotSchema } from "../gen/example/v1/user_valibot";
+import type { CreateUserRequestInput } from "../gen/valibot/example/v1/user_pvschema";
 import type { Labels, Lang } from "../i18n";
 
 /** What a form holds. The Valibot and the Zod schema accept the same input. */
-export type FormInput = v.InferInput<typeof CreateUserRequestValibotSchema>;
+export type FormInput = CreateUserRequestInput;
 
 /** A validated value is the init shape of the message, so `create()` accepts it. */
 export type FormOutput = MessageInitShape<typeof CreateUserRequestSchema>;

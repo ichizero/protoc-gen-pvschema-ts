@@ -13,7 +13,7 @@ The repository has a complete form in [`examples/react-forms/src/forms/TanStackF
 import { useForm } from "@tanstack/react-form";
 import { create } from "@bufbuild/protobuf";
 import { CreateUserRequestSchema } from "./gen/example/v1/user_pb";
-import { CreateUserRequestValibotSchema as schema } from "./gen/example/v1/user_valibot";
+import { CreateUserRequestValidationSchema as schema } from "./gen/example/v1/user_pvschema";
 
 const form = useForm({
   defaultValues,

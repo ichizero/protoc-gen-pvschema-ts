@@ -1,7 +1,7 @@
 import { Field, Form, getInput, setInput, useForm, validate } from "@formisch/react";
 import { useEffect, useState } from "react";
 import { Role } from "../gen/example/v1/user_pb";
-import { CreateUserRequestValibotSchema } from "../gen/example/v1/user_valibot";
+import { CreateUserRequestValidationSchema } from "../gen/valibot/example/v1/user_pvschema";
 import { isIntegerText, parseOptionalBigInt, parseOptionalInt, toList } from "../inputs";
 import { type FormProps, toRequestJson } from "./shared";
 
@@ -9,7 +9,7 @@ import { type FormProps, toRequestJson } from "./shared";
 export function FormischForm({ title, lang, labels }: FormProps) {
   const [request, setRequest] = useState<string>();
   const form = useForm({
-    schema: CreateUserRequestValibotSchema,
+    schema: CreateUserRequestValidationSchema,
     initialInput: { name: "", email: "", tags: [], points: 0n, contact: { case: undefined } },
   });
 

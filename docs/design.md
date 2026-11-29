@@ -69,8 +69,8 @@ To validate only part of a message, use `v.pick` or `.pick` in the application.
 
 ### Output
 
-- The plugin writes one file per `.proto` file. The file name is `xxx_valibot.ts` for `lib=valibot`, and `xxx_zod.ts` for `lib=zod` and `lib=zod-mini`.
-- The export names are `CreateUserRequestValibotSchema` and `CreateUserRequestZodSchema`. `protoc-gen-es` uses `CreateUserRequestSchema` for the descriptor, so the plugin does not use that name.
+- The plugin writes one file per `.proto` file, named `xxx_pvschema.ts`. The name does not depend on the library, because an application uses one schema library.
+- A message has two exports: the schema `CreateUserRequestValidationSchema` and the input type `CreateUserRequestInput`. `protoc-gen-es` uses `CreateUserRequest` and `CreateUserRequestSchema`, so the plugin avoids both.
 - A generated file imports only `valibot` or `zod`, and other generated schema files. There is no runtime package.
 - A reference that closes a cycle between messages uses `v.lazy` and `z.lazy`.
 - A `oneof` without `required` defaults to `{ case: undefined }`, so the output always has the key.

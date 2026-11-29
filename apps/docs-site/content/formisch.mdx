@@ -13,10 +13,10 @@ The repository has a complete form in [`examples/react-forms/src/forms/FormischF
 import { Field, Form, useForm } from "@formisch/react";
 import { create } from "@bufbuild/protobuf";
 import { CreateUserRequestSchema } from "./gen/example/v1/user_pb";
-import { CreateUserRequestValibotSchema } from "./gen/example/v1/user_valibot";
+import { CreateUserRequestValidationSchema } from "./gen/example/v1/user_pvschema";
 
 const form = useForm({
-  schema: CreateUserRequestValibotSchema,
+  schema: CreateUserRequestValidationSchema,
   initialInput: { name: "", email: "", tags: [], points: 0n, contact: { case: undefined } },
 });
 

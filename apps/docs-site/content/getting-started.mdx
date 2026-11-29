@@ -27,8 +27,6 @@ plugins:
       - lib=valibot
 ```
 
-To generate schemas for two libraries, list the plugin twice with a different `lib`.
-
 ## Write the rules
 
 ```proto title="user.proto"
@@ -45,36 +43,47 @@ message CreateUserRequest {
 buf generate
 ```
 
-With `lib=valibot`, the plugin writes `user_valibot.ts`.
+The plugin writes `user_pvschema.ts`. With `lib=valibot`:
 
-```ts title="user_valibot.ts"
+```ts title="user_pvschema.ts"
 import * as v from "valibot";
 
-export const CreateUserRequestValibotSchema = v.object({
+export const CreateUserRequestValidationSchema = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
   email: v.pipe(v.string(), v.email()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = v.InferInput<typeof CreateUserRequestValidationSchema>;
 ```
 
-With `lib=zod` or `lib=zod-mini`, the plugin writes `user_zod.ts`. Both use the functional API, and only the import path differs.
+With `lib=zod` or `lib=zod-mini`. Both use the functional API, and only the import path differs.
 
-```ts title="user_zod.ts"
+```ts title="user_pvschema.ts"
 import * as z from "zod";
 
-export const CreateUserRequestZodSchema = z.object({
+export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(50)),
   email: z.string().check(z.email()),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = z.input<typeof CreateUserRequestValidationSchema>;
 ```
 
 ## Names
 
-| Item        | Valibot                          | Zod                          |
-| ----------- | -------------------------------- | ---------------------------- |
-| File        | `user_valibot.ts`                | `user_zod.ts`                |
-| Export      | `CreateUserRequestValibotSchema` | `CreateUserRequestZodSchema` |
-| Nested type | `Outer_InnerValibotSchema`       | `Outer_InnerZodSchema`       |
+The names do not depend on the schema library.
 
-`protoc-gen-es` uses `CreateUserRequestSchema` for the message descriptor, so the plugin adds the library name.
+| Item           | Name                                |
+| -------------- | ----------------------------------- |
+| File           | `user_pvschema.ts`                  |
+| Schema         | `CreateUserRequestValidationSchema` |
+| Input type     | `CreateUserRequestInput`            |
+| Nested message | `Outer_InnerValidationSchema`       |
+
+`protoc-gen-es` exports `CreateUserRequest` and `CreateUserRequestSchema` from `user_pb.ts`. The plugin uses other names, so you can import both files in one module.
+
+To generate schemas for two libraries, give each one its own `out` directory.

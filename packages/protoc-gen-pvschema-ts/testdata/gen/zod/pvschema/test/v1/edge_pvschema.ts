@@ -5,15 +5,21 @@
 import * as z from "zod";
 // Skipped unsupported rule on pvschema.test.v1.Edge.ignore_zero_list: ignore = IGNORE_IF_ZERO_VALUE on a bytes, repeated, or map field (its rules are left out)
 
-export const Outer_TwinZodSchema = z.object({
+export const Outer_TwinValidationSchema = z.object({
   nested: z.string().check(z.minLength(1)),
 });
 
-export const Outer_Twin$ZodSchema = z.object({
+/** The value that a form holds before validation. */
+export type Outer_TwinInput = z.input<typeof Outer_TwinValidationSchema>;
+
+export const Outer_Twin$ValidationSchema = z.object({
   topLevel: z.string().check(z.minLength(1)),
 });
 
-export const EdgeZodSchema = z.object({
+/** The value that a form holds before validation. */
+export type Outer_Twin$Input = z.input<typeof Outer_Twin$ValidationSchema>;
+
+export const EdgeValidationSchema = z.object({
   ignored: z.optional(z.any()),
   ignoredList: z.array(z.any()),
   optionalIgnoreZero: z.optional(z.string().check(z.minLength(3))),
@@ -31,12 +37,21 @@ export const EdgeZodSchema = z.object({
     z.object({ case: z.literal("text"), value: z.string().check(z.minLength(3)) }),
     z.object({ case: z.undefined(), value: z.optional(z.undefined()) }),
   ]), { case: undefined }),
-  nestedTwin: z.optional(Outer_TwinZodSchema),
-  topLevelTwin: z.optional(Outer_Twin$ZodSchema),
+  nestedTwin: z.optional(Outer_TwinValidationSchema),
+  topLevelTwin: z.optional(Outer_Twin$ValidationSchema),
 });
 
-export const InnerZodSchema = z.object({
+/** The value that a form holds before validation. */
+export type EdgeInput = z.input<typeof EdgeValidationSchema>;
+
+export const InnerValidationSchema = z.object({
   name: z.string().check(z.minLength(1)),
 });
 
-export const OuterZodSchema = z.object({});
+/** The value that a form holds before validation. */
+export type InnerInput = z.input<typeof InnerValidationSchema>;
+
+export const OuterValidationSchema = z.object({});
+
+/** The value that a form holds before validation. */
+export type OuterInput = z.input<typeof OuterValidationSchema>;

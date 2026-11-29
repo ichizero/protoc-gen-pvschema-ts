@@ -40,29 +40,37 @@ message CreateUserRequest {
 }
 ```
 
-the plugin writes `user_valibot.ts` with `lib=valibot`:
+the plugin writes `user_pvschema.ts`. With `lib=valibot`:
 
 ```ts
 import * as v from "valibot";
 
-export const CreateUserRequestValibotSchema = v.object({
+export const CreateUserRequestValidationSchema = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
   email: v.pipe(v.string(), v.email()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = v.InferInput<typeof CreateUserRequestValidationSchema>;
 ```
 
-and `user_zod.ts` with `lib=zod` or `lib=zod-mini`:
+With `lib=zod` or `lib=zod-mini`:
 
 ```ts
 import * as z from "zod";
 
-export const CreateUserRequestZodSchema = z.object({
+export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(50)),
   email: z.string().check(z.email()),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
 });
+
+/** The value that a form holds before validation. */
+export type CreateUserRequestInput = z.input<typeof CreateUserRequestValidationSchema>;
 ```
+
+The names do not depend on the library, and they differ from the names that `protoc-gen-es` exports. To generate schemas for two libraries, give each one its own `out` directory.
 
 ### Options
 

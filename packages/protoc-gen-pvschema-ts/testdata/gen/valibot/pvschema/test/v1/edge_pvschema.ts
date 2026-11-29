@@ -5,15 +5,21 @@
 import * as v from "valibot";
 // Skipped unsupported rule on pvschema.test.v1.Edge.ignore_zero_list: ignore = IGNORE_IF_ZERO_VALUE on a bytes, repeated, or map field (its rules are left out)
 
-export const Outer_TwinValibotSchema = v.object({
+export const Outer_TwinValidationSchema = v.object({
   nested: v.pipe(v.string(), v.minLength(1)),
 });
 
-export const Outer_Twin$ValibotSchema = v.object({
+/** The value that a form holds before validation. */
+export type Outer_TwinInput = v.InferInput<typeof Outer_TwinValidationSchema>;
+
+export const Outer_Twin$ValidationSchema = v.object({
   topLevel: v.pipe(v.string(), v.minLength(1)),
 });
 
-export const EdgeValibotSchema = v.object({
+/** The value that a form holds before validation. */
+export type Outer_Twin$Input = v.InferInput<typeof Outer_Twin$ValidationSchema>;
+
+export const EdgeValidationSchema = v.object({
   ignored: v.optional(v.any()),
   ignoredList: v.array(v.any()),
   optionalIgnoreZero: v.optional(v.pipe(v.string(), v.minLength(3))),
@@ -31,12 +37,21 @@ export const EdgeValibotSchema = v.object({
     v.object({ case: v.literal("text"), value: v.pipe(v.string(), v.minLength(3)) }),
     v.object({ case: v.undefined(), value: v.optional(v.undefined()) }),
   ]), { case: undefined }),
-  nestedTwin: v.optional(Outer_TwinValibotSchema),
-  topLevelTwin: v.optional(Outer_Twin$ValibotSchema),
+  nestedTwin: v.optional(Outer_TwinValidationSchema),
+  topLevelTwin: v.optional(Outer_Twin$ValidationSchema),
 });
 
-export const InnerValibotSchema = v.object({
+/** The value that a form holds before validation. */
+export type EdgeInput = v.InferInput<typeof EdgeValidationSchema>;
+
+export const InnerValidationSchema = v.object({
   name: v.pipe(v.string(), v.minLength(1)),
 });
 
-export const OuterValibotSchema = v.object({});
+/** The value that a form holds before validation. */
+export type InnerInput = v.InferInput<typeof InnerValidationSchema>;
+
+export const OuterValidationSchema = v.object({});
+
+/** The value that a form holds before validation. */
+export type OuterInput = v.InferInput<typeof OuterValidationSchema>;
