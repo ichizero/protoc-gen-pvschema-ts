@@ -57,8 +57,8 @@ export const labels: Record<Lang, Labels> = { en, ja };
 const zodLocales = { en: z.locales.en, ja: z.locales.ja };
 
 // A message for one kind of issue replaces the default of the library for that language.
-v.setSpecificMessage(v.email, "Enter an email address", "en");
-v.setSpecificMessage(v.email, "メールアドレスの形式で入力してください", "ja");
+v.setSpecificMessage(v.rfcEmail, "Enter an email address", "en");
+v.setSpecificMessage(v.rfcEmail, "メールアドレスの形式で入力してください", "ja");
 
 /**
  * The generated schemas carry no messages. Each library supplies them, so switching the language

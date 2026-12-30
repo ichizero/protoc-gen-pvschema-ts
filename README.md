@@ -10,7 +10,7 @@ The plugin does not support CEL rules.
 
 ## Usage
 
-The plugin needs Node.js 24 or later.
+The plugin needs Node.js 24 or later. The Valibot output needs Valibot 1.5 or later.
 
 ```bash
 npm install --save-dev protoc-gen-pvschema-ts
@@ -50,8 +50,8 @@ the plugin writes `user_pvschema.ts`. With `lib=valibot`:
 import * as v from "valibot";
 
 export const CreateUserRequestValidationSchema = v.object({
-  name: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
-  email: v.pipe(v.string(), v.email()),
+  name: v.pipe(v.string(), v.minLength(1), v.maxCodePoints(50)),
+  email: v.pipe(v.string(), v.rfcEmail()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
 });
 
@@ -66,7 +66,7 @@ import * as z from "zod";
 
 export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(50)),
-  email: z.string().check(z.email()),
+  email: z.string().check(z.email({ pattern: z.regexes.html5Email })),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
 });
 
@@ -94,9 +94,8 @@ The plugin also accepts the standard options of protobuf-es plugins, such as `ta
 
 Validate on the server with protovalidate as well. The generated schemas differ from protovalidate in these cases.
 
-- `string.min_len`, `max_len`, and `len` count UTF-16 code units in Valibot. protovalidate and Zod count Unicode code points.
 - `string.pattern` uses the JavaScript `RegExp` with the `u` flag, not RE2. A pattern that JavaScript cannot compile is an unsupported rule.
-- `email`, `uri`, and the other formats follow the implementation of the library.
+- `uri` and the other formats except `email` follow the implementation of the library.
 - Valibot and Zod reject `NaN` for every `float` and `double` field. Zod also rejects `Infinity`.
 - The plugin checks each pattern with the Node.js version that runs it. A pattern with newer syntax, such as `(?i:...)`, fails to load in a browser that lacks it.
 

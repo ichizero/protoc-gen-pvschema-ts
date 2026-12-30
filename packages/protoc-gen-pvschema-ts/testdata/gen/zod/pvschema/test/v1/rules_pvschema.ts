@@ -9,7 +9,7 @@ export const StringsValidationSchema = z.object({
   len: z.string().check(z.length(3)),
   pattern: z.string().check(z.regex(new RegExp("^[a-z]+/[0-9]+$", "u"))),
   affixes: z.string().check(z.startsWith("pre"), z.endsWith("fix"), z.includes("-"), z.refine((value) => !value.includes("x-"))),
-  email: z.string().check(z.email()),
+  email: z.string().check(z.email({ pattern: z.regexes.html5Email })),
   uuid: z.string().check(z.guid()),
   uri: z.string().check(z.url()),
   ipv4: z.string().check(z.ipv4()),

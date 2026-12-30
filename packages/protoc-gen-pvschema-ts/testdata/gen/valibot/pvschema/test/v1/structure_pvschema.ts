@@ -20,7 +20,7 @@ export const StructureValidationSchema = v.object({
   list: v.array(Structure_NestedValidationSchema),
   byName: v.record(v.string(), Structure_NestedValidationSchema),
   contact: v.optional(v.variant("case", [
-    v.object({ case: v.literal("phone"), value: v.pipe(v.string(), v.minLength(3)) }),
+    v.object({ case: v.literal("phone"), value: v.pipe(v.string(), v.minCodePoints(3)) }),
     v.object({ case: v.literal("person"), value: Structure_NestedValidationSchema }),
     v.object({ case: v.literal("color"), value: v.picklist([0, 1, 2, 3]) }),
     v.object({ case: v.undefined(), value: v.optional(v.undefined()) }),
@@ -33,7 +33,7 @@ export const StructureValidationSchema = v.object({
   duration: v.optional(v.object({ seconds: v.bigint(), nanos: v.pipe(v.number(), v.integer()) })),
   fieldMask: v.optional(v.object({ paths: v.array(v.string()) })),
   struct: v.optional(v.any()),
-  wrapped: v.optional(v.pipe(v.string(), v.minLength(2))),
+  wrapped: v.optional(v.pipe(v.string(), v.minCodePoints(2))),
   wrappedList: v.array(v.object({ value: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)) })),
 });
 

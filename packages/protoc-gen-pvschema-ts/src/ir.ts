@@ -2,6 +2,8 @@ export type Literal = string | number | bigint | boolean;
 
 export type Check =
   | { kind: "minLength" | "maxLength" | "length"; value: number }
+  /** The length of a string in Unicode code points. `minLength` and the others count array items and bytes. */
+  | { kind: "minCodePoints" | "maxCodePoints" | "codePoints"; value: number }
   | { kind: "minBytes" | "maxBytes" | "bytes"; value: number }
   | { kind: "pattern"; source: string }
   | { kind: "prefix" | "suffix" | "contains" | "notContains"; value: string }

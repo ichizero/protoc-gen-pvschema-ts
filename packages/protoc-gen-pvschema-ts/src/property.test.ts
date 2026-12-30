@@ -150,8 +150,8 @@ function optionalRecord<T>(model: { [K in keyof T]: fc.Arbitrary<T[K]> }): fc.Ar
 }
 
 // The alphabet is small, so the values hit the prefix, suffix, and contains rules often.
-// It is ASCII, because Valibot counts UTF-16 code units and protovalidate counts code points.
-const text = fc.string({ unit: fc.constantFrom("a", "b", "-"), maxLength: 6 });
+// The emoji is one code point and two UTF-16 code units.
+const text = fc.string({ unit: fc.constantFrom("a", "b", "-", "😀"), maxLength: 6 });
 const size = fc.bigInt({ min: 0n, max: 5n });
 
 const stringRules = optionalRecord({
@@ -259,8 +259,29 @@ const repeatedCase: fc.Arbitrary<Case> = fc
     values,
   }));
 
+const emailCase: fc.Arbitrary<Case> = fc
+  .array(
+    fc
+      .array(fc.constantFrom("a", "1", ".", "@", "-", "'", "+", "_", " ", "é", "example.com"), {
+        minLength: 1,
+        maxLength: 6,
+      })
+      .map((parts) => parts.join("")),
+    { minLength: 5 },
+  )
+  .map((values) => ({
+    spec: {
+      type: FieldDescriptorProto_Type.STRING,
+      repeated: false,
+      optional: false,
+      rules: { type: { case: "string", value: { wellKnown: { case: "email", value: true } } } },
+    },
+    values: [...values, "a@localhost", "a..b@example.com", "o'neil@example.com"],
+  }));
+
 test.each([
   ["string", stringCase],
+  ["email", emailCase],
   ["int32", int32Case],
   ["repeated string", repeatedCase],
 ])("a schema for random %s rules decides like protovalidate", (_name, arbitrary) => {

@@ -5,8 +5,8 @@
 import * as v from "valibot";
 
 export const CreateUserRequestValidationSchema = v.object({
-  name: v.pipe(v.string(), v.minLength(1), v.maxLength(20)),
-  email: v.pipe(v.string(), v.email()),
+  name: v.pipe(v.string(), v.minLength(1), v.maxCodePoints(20)),
+  email: v.pipe(v.string(), v.rfcEmail()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
   role: v.picklist([1, 2]),
   tags: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.maxLength(3), v.check((items) => new Set(items).size === items.length)),

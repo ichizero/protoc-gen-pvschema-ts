@@ -123,7 +123,7 @@ const wellKnown = {
 };
 
 const formats = {
-  email: "z.email()",
+  email: "z.email({ pattern: z.regexes.html5Email })",
   uuid: "z.guid()",
   uri: "z.url()",
   ipv4: "z.ipv4()",
@@ -136,10 +136,13 @@ const encodedLength = "new TextEncoder().encode(value).length";
 function check(node: Check): string | undefined {
   switch (node.kind) {
     case "minLength":
+    case "minCodePoints":
       return `z.minLength(${node.value})`;
     case "maxLength":
+    case "maxCodePoints":
       return `z.maxLength(${node.value})`;
     case "length":
+    case "codePoints":
       return `z.length(${node.value})`;
     case "minBytes":
       return `z.refine((value) => ${encodedLength} >= ${node.value})`;

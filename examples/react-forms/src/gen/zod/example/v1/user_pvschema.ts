@@ -6,7 +6,7 @@ import * as z from "zod/mini";
 
 export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(20)),
-  email: z.string().check(z.email()),
+  email: z.string().check(z.email({ pattern: z.regexes.html5Email })),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
   role: z.literal([1, 2]),
   tags: z.array(z.string().check(z.minLength(1))).check(z.maxLength(3), z.refine((items) => new Set(items).size === items.length)),

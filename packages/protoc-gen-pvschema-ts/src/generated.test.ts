@@ -38,8 +38,6 @@ type Case = {
   name: string;
   patch: Record<string, unknown>;
   expected: Verdict;
-  /** What the Valibot schema decides, when it differs from `expected`. */
-  valibot?: Verdict;
   /**
    * What protovalidate decides, when it differs from `expected`.
    * "untyped" marks a value that the protobuf types cannot hold, so protovalidate never sees it.
@@ -129,12 +127,11 @@ const suites: Record<string, Suite> = {
       valid("optional, set", { optional: "abc" }),
       invalid("optional, short", { optional: "ab" }),
       invalid("ulid", { ulid: "x" }),
-      {
-        name: "min_len counts code points, Valibot counts UTF-16 code units",
-        patch: { minMax: "😀" },
-        expected: "invalid",
-        valibot: "valid",
-      },
+      invalid("min_len counts code points", { minMax: "😀" }),
+      valid("max_len counts code points", { minMax: "😀😀😀😀😀" }),
+      valid("len counts code points", { len: "😀😀😀" }),
+      valid("email without a top-level domain", { email: "a@localhost" }),
+      valid("email with consecutive dots", { email: "a..b@example.com" }),
     ],
   },
   Numbers: {
@@ -446,17 +443,11 @@ const validator = createValidator();
 const verdict = (success: boolean): Verdict => (success ? "valid" : "invalid");
 
 for (const [message, suite] of Object.entries(suites)) {
-  for (const {
-    name,
-    patch,
-    expected,
-    valibot = expected,
-    protovalidate = expected,
-  } of suite.cases) {
+  for (const { name, patch, expected, protovalidate = expected } of suite.cases) {
     const value = { ...suite.base, ...patch };
 
     test(`${message}: ${name}`, () => {
-      expect(verdict(v.safeParse(suite.valibot, value).success), "valibot").toBe(valibot);
+      expect(verdict(v.safeParse(suite.valibot, value).success), "valibot").toBe(expected);
       expect(verdict(suite.zod.safeParse(value).success), "zod").toBe(expected);
       expect(verdict(suite.zodMini.safeParse(value).success), "zod/mini").toBe(expected);
       if (protovalidate !== "untyped") {

@@ -7,12 +7,6 @@ Frontend validation helps the user while they type. Validate on the server with 
 
 The tests of the plugin run the same values through the generated schemas and through `@bufbuild/protovalidate`. They record each case below.
 
-## String length in Valibot
-
-`min_len`, `max_len`, and `len` count Unicode code points in protovalidate and in Zod. `minLength` in Valibot counts UTF-16 code units. The counts differ for characters outside the Basic Multilingual Plane, such as emoji.
-
-The Valibot schema is stricter for `max_len` and looser for `min_len`.
-
 ## Regular expressions
 
 protovalidate uses RE2 syntax. The generated code uses the JavaScript `RegExp` with the `u` flag.
@@ -29,7 +23,7 @@ A `float` rule value is a 32-bit float, so `gte: 0.1` reads back as 0.1000000014
 
 ## Formats
 
-`email`, `uri`, and the other formats follow the implementation of the library. Edge cases differ from the protovalidate definitions.
+`uri`, `uuid`, and the other formats follow the implementation of the library. Edge cases differ from the protovalidate definitions. `email` uses the same HTML5 pattern as protovalidate.
 
 ## `IGNORE_IF_ZERO_VALUE` on `bytes`, `repeated`, and `map`
 

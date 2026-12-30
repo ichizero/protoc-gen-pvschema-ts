@@ -5,11 +5,11 @@
 import * as v from "valibot";
 
 export const StringsValidationSchema = v.object({
-  minMax: v.pipe(v.string(), v.minLength(2), v.maxLength(5)),
-  len: v.pipe(v.string(), v.length(3)),
+  minMax: v.pipe(v.string(), v.minCodePoints(2), v.maxCodePoints(5)),
+  len: v.pipe(v.string(), v.codePoints(3)),
   pattern: v.pipe(v.string(), v.regex(new RegExp("^[a-z]+/[0-9]+$", "u"))),
   affixes: v.pipe(v.string(), v.startsWith("pre"), v.endsWith("fix"), v.includes("-"), v.excludes("x-")),
-  email: v.pipe(v.string(), v.email()),
+  email: v.pipe(v.string(), v.rfcEmail()),
   uuid: v.pipe(v.string(), v.uuid()),
   uri: v.pipe(v.string(), v.url()),
   ipv4: v.pipe(v.string(), v.ipv4()),
@@ -19,9 +19,9 @@ export const StringsValidationSchema = v.object({
   const: v.literal("fixed"),
   bytes: v.pipe(v.string(), v.minBytes(2), v.maxBytes(4)),
   required: v.pipe(v.string(), v.minLength(1)),
-  ignoreZero: v.union([v.literal(""), v.pipe(v.string(), v.minLength(3))]),
+  ignoreZero: v.union([v.literal(""), v.pipe(v.string(), v.minCodePoints(3))]),
   ignoreAlways: v.string(),
-  optional: v.optional(v.pipe(v.string(), v.minLength(3))),
+  optional: v.optional(v.pipe(v.string(), v.minCodePoints(3))),
   ulid: v.pipe(v.string(), v.ulid()),
 });
 
@@ -49,8 +49,8 @@ export const NumbersValidationSchema = v.object({
 export type NumbersInput = v.InferInput<typeof NumbersValidationSchema>;
 
 export const CollectionsValidationSchema = v.object({
-  tags: v.pipe(v.array(v.pipe(v.string(), v.minLength(2))), v.minLength(1), v.maxLength(3), v.check((items) => new Set(items).size === items.length)),
-  scores: v.pipe(v.record(v.pipe(v.string(), v.minLength(2)), v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.minValue(0))), v.minEntries(1), v.maxEntries(2)),
+  tags: v.pipe(v.array(v.pipe(v.string(), v.minCodePoints(2))), v.minLength(1), v.maxLength(3), v.check((items) => new Set(items).size === items.length)),
+  scores: v.pipe(v.record(v.pipe(v.string(), v.minCodePoints(2)), v.pipe(v.number(), v.integer(), v.maxValue(2147483647), v.minValue(0))), v.minEntries(1), v.maxEntries(2)),
   defined: v.picklist([0, 1, 2, 3]),
   definedNotZero: v.picklist([1, 2, 3]),
   open: v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647)),

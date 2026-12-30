@@ -129,7 +129,7 @@ const wellKnown = {
 };
 
 const formats = {
-  email: "v.email()",
+  email: "v.rfcEmail()",
   uuid: "v.uuid()",
   uri: "v.url()",
   ipv4: "v.ipv4()",
@@ -145,6 +145,13 @@ function action(check: Check): string {
       return `v.maxLength(${check.value})`;
     case "length":
       return `v.length(${check.value})`;
+    case "minCodePoints":
+      // One code point is one or two UTF-16 code units, so the common "not empty" rule needs no other action.
+      return check.value <= 1 ? `v.minLength(${check.value})` : `v.minCodePoints(${check.value})`;
+    case "maxCodePoints":
+      return `v.maxCodePoints(${check.value})`;
+    case "codePoints":
+      return `v.codePoints(${check.value})`;
     case "minBytes":
       return `v.minBytes(${check.value})`;
     case "maxBytes":
