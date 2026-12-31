@@ -95,8 +95,9 @@ The plugin also accepts the standard options of protobuf-es plugins, such as `ta
 Validate on the server with protovalidate as well. The generated schemas differ from protovalidate in these cases.
 
 - `string.pattern` uses the JavaScript `RegExp` with the `u` flag, not RE2. A pattern that JavaScript cannot compile is an unsupported rule.
-- `uri` and the other formats except `email` follow the implementation of the library.
+- `uri` and the other formats except `email` follow the implementation of the library. For example, `uri` accepts spaces and non-ASCII characters, which protovalidate rejects.
 - Valibot and Zod reject `NaN` for every `float` and `double` field. Zod also rejects `Infinity`.
+- A `float` value that comes from a message is rounded to 32 bits, so 0.1 arrives as 0.10000000149011612. The generated schemas compare it with the decimal `0.1` and can decide differently at a bound, for example reject it for `lte: 0.1`. This affects an edit form that starts from a received message. `double` is not affected.
 - The plugin checks each pattern with the Node.js version that runs it. A pattern with newer syntax, such as `(?i:...)`, fails to load in a browser that lacks it.
 
 [examples/react-forms](examples/react-forms) uses the generated schemas with react-hook-form, TanStack Form, and Formisch, and shows the input conversions for `int64`, `oneof`, and `repeated` fields.

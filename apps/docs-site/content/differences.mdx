@@ -21,9 +21,13 @@ Valibot and Zod reject `NaN` for every `float` and `double` field. Zod also reje
 
 A `float` rule value is a 32-bit float, so `gte: 0.1` reads back as 0.10000000149011612. The plugin emits the shortest decimal that rounds to the same 32-bit float, here `0.1`. The value the user types then passes, as it does on the server after the wire encoding.
 
+A value that comes from a message is already rounded to 32 bits, for example 0.10000000149011612. At the bound, the schema decides differently from protovalidate: it rejects that value for `lte`, `in`, and `const` of `0.1`, and accepts it for `gt` and `not_in`. Some decimals round down, such as 0.7, and the same happens there with `gte` and `lt`. This affects an edit form that starts from a received message. `double` is not affected.
+
+The schemas also accept a finite value outside the 32-bit range, such as `1e40`, which protobuf-es cannot encode.
+
 ## Formats
 
-`uri`, `uuid`, and the other formats follow the implementation of the library. Edge cases differ from the protovalidate definitions. `email` uses the same HTML5 pattern as protovalidate.
+`uri`, `uuid`, and the other formats follow the implementation of the library. Edge cases differ from the protovalidate definitions. For example, `uri` accepts spaces and non-ASCII characters, which protovalidate rejects. `email` uses the same HTML5 pattern as protovalidate.
 
 ## `IGNORE_IF_ZERO_VALUE` on `bytes`, `repeated`, and `map`
 
