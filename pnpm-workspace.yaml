@@ -4,38 +4,38 @@ packages:
   - apps/*
 
 catalog:
-  "@base-ui/react": ^1.9.0
-  "@bufbuild/buf": ^1.75.0
+  "@base-ui/react": ^1.10.0
+  "@bufbuild/buf": ^1.76.0
   "@bufbuild/protobuf": ^2.17.0
   "@bufbuild/protoc-gen-es": ^2.17.0
   "@bufbuild/protoplugin": ^2.17.0
   "@bufbuild/protovalidate": ^1.3.0
-  "@changesets/cli": ^3.1.0
+  "@changesets/cli": ^3.2.0
   "@formisch/react": ^1.2.0
-  "@hookform/resolvers": ^7.0.9
+  "@hookform/resolvers": ^7.0.29
   "@tailwindcss/vite": ^4.3.5
   "@tanstack/react-form": ^1.33.6
   "@types/mdx": ^2.0.14
-  "@types/node": ^26.6.6
-  "@types/react": ^19.3.3
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
   "@valibot/i18n": ^1.3.0
-  "@vitejs/plugin-react": ^6.3.0
-  fallow: ^3.50.0
-  fast-check: ^4.11.0
-  fumadocs-core: 16.19.6
-  fumadocs-mdx: 15.6.4
-  fumadocs-ui: npm:@fumadocs/base-ui@16.19.6
-  fumapress: 2.0.2
-  lucide-react: ^1.77.0
-  oxfmt: ^0.79.0
-  oxlint-tsgolint: ^7.0.2009
-  oxlint: ^1.94.0
+  "@vitejs/plugin-react": ^6.4.0
+  fallow: ^3.59.1
+  fast-check: ^4.11.1
+  fumadocs-core: 16.20.6
+  fumadocs-mdx: 15.6.6
+  fumadocs-ui: npm:@fumadocs/base-ui@16.20.6
+  fumapress: 2.0.3
+  lucide-react: ^1.96.0
+  oxfmt: ^0.84.0
+  oxlint-tsgolint: ^7.1.2000
+  oxlint: ^1.99.0
   react-dom: ^19.3.1
-  react-hook-form: ^7.92.0
+  react-hook-form: ^7.94.0
   react: ^19.3.1
   tailwindcss: ^4.3.5
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   valibot: ^1.5.0
   vite: ^8.4.0
   vitest: ^5.1.2

@@ -4,7 +4,15 @@
   timezone: "Asia/Tokyo",
   // Wait a week before taking a new release, so a bad release is likely yanked first.
   minimumReleaseAge: "7 days",
+  // Renovate merges the pull request itself after CI passes. The ruleset of main requires no status
+  // check, so GitHub's auto-merge would not wait for CI.
+  platformAutomerge: false,
   packageRules: [
+    {
+      description: "Auto-merge minor and patch updates once CI passes.",
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+    },
     {
       description: "The protobuf-es packages release together and must share one version.",
       matchPackageNames: ["@bufbuild/protobuf", "@bufbuild/protoplugin", "@bufbuild/protoc-gen-es"],
@@ -14,6 +22,8 @@
       description: "Fumadocs and Fumapress release together.",
       matchPackageNames: ["fumapress", "fumadocs-*", "@fumadocs/**"],
       groupName: "fumadocs",
+      // A minor release of Fumapress can require a new major of Fumadocs, and CI does not fail on that.
+      automerge: false,
     },
     {
       description: "Group the remaining minor and patch updates of development tools.",
@@ -25,6 +35,7 @@
       description: "The generated code targets these libraries, so review each update alone.",
       matchPackageNames: ["valibot", "zod", "@bufbuild/protovalidate"],
       groupName: null,
+      automerge: false,
     },
   ],
 }
