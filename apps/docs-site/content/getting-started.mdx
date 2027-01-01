@@ -12,7 +12,7 @@ npm install --save-dev protoc-gen-pvschema-ts @bufbuild/protoc-gen-es @bufbuild/
 ```
 
 ```bash
-npm install @bufbuild/protobuf @bufbuild/protovalidate valibot
+npm install @bufbuild/protobuf @bufbuild/protovalidate "valibot@^1.5.0"
 ```
 
 Install `zod` in place of `valibot` for `lib=zod` or `lib=zod-mini`.
@@ -59,8 +59,8 @@ The plugin writes `user_pvschema.ts`. With `lib=valibot`:
 import * as v from "valibot";
 
 export const CreateUserRequestValidationSchema = v.object({
-  name: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
-  email: v.pipe(v.string(), v.email()),
+  name: v.pipe(v.string(), v.minLength(1), v.maxCodePoints(50)),
+  email: v.pipe(v.string(), v.rfcEmail()),
   age: v.optional(v.pipe(v.number(), v.integer(), v.ltValue(150), v.minValue(0))),
 });
 
@@ -75,7 +75,7 @@ import * as z from "zod";
 
 export const CreateUserRequestValidationSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(50)),
-  email: z.string().check(z.email()),
+  email: z.string().check(z.email({ pattern: z.regexes.html5Email })),
   age: z.optional(z.int32().check(z.lt(150), z.gte(0))),
 });
 

@@ -479,6 +479,12 @@ const lengthRules: Record<string, "length" | "minLength" | "maxLength"> = {
   max_len: "maxLength",
 };
 
+const codePointRules: Record<string, "codePoints" | "minCodePoints" | "maxCodePoints"> = {
+  len: "codePoints",
+  min_len: "minCodePoints",
+  max_len: "maxCodePoints",
+};
+
 const byteLengthRules: Record<string, "bytes" | "minBytes" | "maxBytes"> = {
   len_bytes: "bytes",
   min_bytes: "minBytes",
@@ -496,7 +502,7 @@ function stringSchema(rules: SetField[], report: Report): Schema {
   const checks: Check[] = [];
   let literals: Literal[] | undefined;
   for (const { name, value } of rules) {
-    const length = lengthRules[name];
+    const length = codePointRules[name];
     const byteLength = byteLengthRules[name];
     const affix = affixRules[name];
     const format = stringFormats[name];

@@ -5,27 +5,29 @@ description: The Valibot or Zod check that each protovalidate rule becomes.
 
 The plugin uses a standard action of the library whenever one exists. A standard action has an issue type, so the message overrides and the locales apply. The plugin uses `v.check` and `z.refine` only where no standard action exists. Those checks report the generic message of the library.
 
-| Rule                                          | Valibot                                      | Zod                                           |
-| --------------------------------------------- | -------------------------------------------- | --------------------------------------------- |
-| `string.min_len`, `max_len`, `len`            | `minLength`, `maxLength`, `length`           | `minLength`, `maxLength`, `length`            |
-| `string.min_bytes`, `max_bytes`, `len_bytes`  | `minBytes`, `maxBytes`, `bytes`              | `refine`                                      |
-| `string.pattern`                              | `regex`                                      | `regex`                                       |
-| `string.prefix`, `suffix`, `contains`         | `startsWith`, `endsWith`, `includes`         | `startsWith`, `endsWith`, `includes`          |
-| `string.not_contains`                         | `excludes`                                   | `refine`                                      |
-| `string.email`, `uri`, `ipv4`, `ipv6`, `ulid` | `email`, `url`, `ipv4`, `ipv6`, `ulid`       | `email`, `url`, `ipv4`, `ipv6`, `ulid`        |
-| `string.uuid`                                 | `uuid`                                       | `guid`                                        |
-| numeric `gt`, `gte`, `lt`, `lte`              | `gtValue`, `minValue`, `ltValue`, `maxValue` | `gt`, `gte`, `lt`, `lte`                      |
-| `const`, `in`                                 | `literal`, `picklist`                        | `literal`                                     |
-| `not_in`                                      | `notValues`                                  | `refine`                                      |
-| `float.finite`, `double.finite`               | `finite`                                     | nothing, `z.number()` rejects infinite values |
-| `bool.const`                                  | `literal`                                    | `literal`                                     |
-| `bytes.len`, `min_len`, `max_len`             | `length`, `minLength`, `maxLength`           | `length`, `minLength`, `maxLength`            |
-| `enum.defined_only`                           | `picklist`                                   | `literal`                                     |
-| `repeated.min_items`, `max_items`             | `minLength`, `maxLength`                     | `minLength`, `maxLength`                      |
-| `repeated.unique`                             | `check`                                      | `refine`                                      |
-| `repeated.items`, `map.keys`, `map.values`    | applied to the element schema                | applied to the element schema                 |
-| `map.min_pairs`, `max_pairs`                  | `minEntries`, `maxEntries`                   | `refine`                                      |
-| `(buf.validate.oneof).required`               | no `{ case: undefined }` case                | no `{ case: undefined }` case                 |
+| Rule                                          | Valibot                                        | Zod                                           |
+| --------------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
+| `string.min_len`, `max_len`, `len`            | `minCodePoints`, `maxCodePoints`, `codePoints` | `minLength`, `maxLength`, `length`            |
+| `string.min_bytes`, `max_bytes`, `len_bytes`  | `minBytes`, `maxBytes`, `bytes`                | `refine`                                      |
+| `string.pattern`                              | `regex`                                        | `regex`                                       |
+| `string.prefix`, `suffix`, `contains`         | `startsWith`, `endsWith`, `includes`           | `startsWith`, `endsWith`, `includes`          |
+| `string.not_contains`                         | `excludes`                                     | `refine`                                      |
+| `string.email`, `uri`, `ipv4`, `ipv6`, `ulid` | `rfcEmail`, `url`, `ipv4`, `ipv6`, `ulid`      | `email`, `url`, `ipv4`, `ipv6`, `ulid`        |
+| `string.uuid`                                 | `uuid`                                         | `guid`                                        |
+| numeric `gt`, `gte`, `lt`, `lte`              | `gtValue`, `minValue`, `ltValue`, `maxValue`   | `gt`, `gte`, `lt`, `lte`                      |
+| `const`, `in`                                 | `literal`, `picklist`                          | `literal`                                     |
+| `not_in`                                      | `notValues`                                    | `refine`                                      |
+| `float.finite`, `double.finite`               | `finite`                                       | nothing, `z.number()` rejects infinite values |
+| `bool.const`                                  | `literal`                                      | `literal`                                     |
+| `bytes.len`, `min_len`, `max_len`             | `length`, `minLength`, `maxLength`             | `length`, `minLength`, `maxLength`            |
+| `enum.defined_only`                           | `picklist`                                     | `literal`                                     |
+| `repeated.min_items`, `max_items`             | `minLength`, `maxLength`                       | `minLength`, `maxLength`                      |
+| `repeated.unique`                             | `check`                                        | `refine`                                      |
+| `repeated.items`, `map.keys`, `map.values`    | applied to the element schema                  | applied to the element schema                 |
+| `map.min_pairs`, `max_pairs`                  | `minEntries`, `maxEntries`                     | `refine`                                      |
+| `(buf.validate.oneof).required`               | no `{ case: undefined }` case                  | no `{ case: undefined }` case                 |
+
+In Valibot, `min_len` of 0 or 1 becomes `minLength`, because both actions decide the same there.
 
 ## `required`
 

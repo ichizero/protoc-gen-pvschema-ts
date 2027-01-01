@@ -22,8 +22,8 @@ export type Outer_Twin$Input = v.InferInput<typeof Outer_Twin$ValidationSchema>;
 export const EdgeValidationSchema = v.object({
   ignored: v.optional(v.any()),
   ignoredList: v.array(v.any()),
-  optionalIgnoreZero: v.optional(v.pipe(v.string(), v.minLength(3))),
-  requiredIgnoreZero: v.pipe(v.string(), v.minLength(1), v.minLength(3)),
+  optionalIgnoreZero: v.optional(v.pipe(v.string(), v.minCodePoints(3))),
+  requiredIgnoreZero: v.pipe(v.string(), v.minLength(1), v.minCodePoints(3)),
   keyed: v.record(v.picklist(["a", "b"]), v.pipe(v.number(), v.integer(), v.minValue(-2147483648), v.maxValue(2147483647))),
   constIn: v.literal("a"),
   equalBounds: v.pipe(v.number(), v.integer(), v.maxValue(5), v.minValue(5)),
@@ -34,7 +34,7 @@ export const EdgeValidationSchema = v.object({
   ignoreZeroList: v.array(v.string()),
   guid: v.pipe(v.string(), v.uuid()),
   choice: v.optional(v.variant("case", [
-    v.object({ case: v.literal("text"), value: v.pipe(v.string(), v.minLength(3)) }),
+    v.object({ case: v.literal("text"), value: v.pipe(v.string(), v.minCodePoints(3)) }),
     v.object({ case: v.undefined(), value: v.optional(v.undefined()) }),
   ]), { case: undefined }),
   nestedTwin: v.optional(Outer_TwinValidationSchema),
