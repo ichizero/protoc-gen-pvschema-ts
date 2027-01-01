@@ -4,9 +4,6 @@
   timezone: "Asia/Tokyo",
   // Wait a week before taking a new release, so a bad release is likely yanked first.
   minimumReleaseAge: "7 days",
-  // Renovate merges the pull request itself after CI passes. The ruleset of main requires no status
-  // check, so GitHub's auto-merge would not wait for CI.
-  platformAutomerge: false,
   packageRules: [
     {
       description: "Auto-merge minor and patch updates once CI passes.",
