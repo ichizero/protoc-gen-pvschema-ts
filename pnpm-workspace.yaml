@@ -28,7 +28,7 @@ catalog:
   fumadocs-ui: npm:@fumadocs/base-ui@16.19.6
   fumapress: 2.0.2
   lucide-react: ^1.77.0
-  oxfmt: ^0.79.0
+  oxfmt: ^0.84.0
   oxlint-tsgolint: ^7.0.2009
   oxlint: ^1.94.0
   react-dom: ^19.3.1
