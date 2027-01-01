@@ -6,6 +6,11 @@
   minimumReleaseAge: "7 days",
   packageRules: [
     {
+      description: "Auto-merge minor and patch updates once CI passes.",
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+    },
+    {
       description: "The protobuf-es packages release together and must share one version.",
       matchPackageNames: ["@bufbuild/protobuf", "@bufbuild/protoplugin", "@bufbuild/protoc-gen-es"],
       groupName: "protobuf-es",
@@ -14,6 +19,8 @@
       description: "Fumadocs and Fumapress release together.",
       matchPackageNames: ["fumapress", "fumadocs-*", "@fumadocs/**"],
       groupName: "fumadocs",
+      // A minor release of Fumapress can require a new major of Fumadocs, and CI does not fail on that.
+      automerge: false,
     },
     {
       description: "Group the remaining minor and patch updates of development tools.",
@@ -25,6 +32,7 @@
       description: "The generated code targets these libraries, so review each update alone.",
       matchPackageNames: ["valibot", "zod", "@bufbuild/protovalidate"],
       groupName: null,
+      automerge: false,
     },
   ],
 }
