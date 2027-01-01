@@ -26,7 +26,7 @@ catalog:
   fumadocs-core: 16.20.6
   fumadocs-mdx: 15.6.6
   fumadocs-ui: npm:@fumadocs/base-ui@16.20.6
-  fumapress: 2.0.3
+  fumapress: 2.2.1
   lucide-react: ^1.96.0
   oxfmt: ^0.84.0
   oxlint-tsgolint: ^7.1.2000
