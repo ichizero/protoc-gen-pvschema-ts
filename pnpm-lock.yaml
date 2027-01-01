@@ -229,7 +229,7 @@ catalogs:
       version: 3.50.0
     fast-check:
       specifier: ^4.11.0
-      version: 4.11.0
+      version: 4.11.1
     fumadocs-core:
       specifier: 16.19.6
       version: 16.19.6
@@ -444,7 +444,7 @@ importers:
         version: 3.50.0
       fast-check:
         specifier: 'catalog:'
-        version: 4.11.0
+        version: 4.11.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -2230,8 +2230,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  fast-check@4.11.0:
-    resolution: {integrity: sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==}
+  fast-check@4.11.1:
+    resolution: {integrity: sha512-Kj5b8mS4aSm19XLX0jMewF+uixh57G8Uw2kE5vhjXETUuJzAQ6r3j3c3intUplKjbw4q8nq9UkBHeSHw4gw5tA==}
     engines: {node: '>=12.17.0'}
 
   fast-deep-equal@3.1.3:
@@ -4776,7 +4776,7 @@ snapshots:
       '@fallow-cli/win32-arm64-msvc': 3.50.0
       '@fallow-cli/win32-x64-msvc': 3.50.0
 
-  fast-check@4.11.0:
+  fast-check@4.11.1:
     dependencies:
       pure-rand: 8.4.2
 
