@@ -23,9 +23,9 @@ catalog:
   "@vitejs/plugin-react": ^6.4.0
   fallow: ^3.59.1
   fast-check: ^4.11.1
-  fumadocs-core: 16.20.6
-  fumadocs-mdx: 15.6.6
-  fumadocs-ui: npm:@fumadocs/base-ui@16.20.6
+  fumadocs-core: 17.0.7
+  fumadocs-mdx: 16.1.7
+  fumadocs-ui: npm:@fumadocs/base-ui@17.0.7
   fumapress: 2.0.3
   lucide-react: ^1.96.0
   oxfmt: ^0.84.0
